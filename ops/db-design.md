@@ -3,8 +3,8 @@
 Purpose: capture data retention requirements (keep medical records even if owners are deleted), preserve integrity, and align server logic, schema, migrations, and operations.
 
 ## 1) Current State
-- Runtime: server uses in-memory storage (`server/index.js`).
-- Schema: PostgreSQL via Prisma exists (`server/prisma/schema.prisma`), several relations use `onDelete: Cascade`.
+- Runtime: server defaults to in-memory demo storage, and `PERSIST=prisma` uses Prisma/PostgreSQL for owners, patients, medical records, appointments, and bills (`server/index.js`).
+- Schema: PostgreSQL via Prisma exists (`server/prisma/schema.prisma`), with core clinical and financial relations set to `onDelete: Restrict`.
 - Ops docs: backup/restore and DB maintenance docs exist under `ops/` and `sql/indexing/`.
 
 ## 2) Core Entities & Relationships
@@ -86,14 +86,14 @@ Concurrent requests must not generate duplicate bill numbers.
 - Security: enforce TLS in transit (`PGSSLMODE=require`), least privilege, and audit sensitive operations.
 
 ## 12) Risk Register
-- Data loss from cascade deletes (Prisma schema defaults) — mitigate by revising `onDelete` policies.
-- Bill number collisions from in-memory `count+1` generator — replace with DB sequence.
+- Data loss from delete operations — core Prisma relations now use `Restrict`, but full soft-delete/audit behavior still needs implementation.
+- Bill number collisions from count-based generator — replace with DB sequence.
 - Integrity gaps from array-based IDs on `Bill` — replace with join table and FKs.
 - Schema vs runtime mismatch — align server behavior and add tests.
 - Operational uniqueness on `Owner.email` — use partial unique index with soft delete.
 
 ## 13) TODO Checklist
-- Revise FK `onDelete` policies and allow `ownerId` to be NULL on `Patient`.
+- Keep FK `onDelete` policies restrictive for retained clinical and financial records.
 - Add soft-delete fields (`deletedAt`) and partial unique indexes.
 - Introduce `BillMedicalRecord` join table and migrate existing data.
 - Implement safe bill number generation (sequence / conflict-safe insert).
@@ -103,4 +103,3 @@ Concurrent requests must not generate duplicate bill numbers.
 - Write Prisma migrations and seeds.
 - Add integrity and concurrency tests.
 - Update ops docs (backup/restore, tuning, deletion policy, runbooks).
-

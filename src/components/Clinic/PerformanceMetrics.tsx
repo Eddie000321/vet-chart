@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Target, TrendingUp, Users, Clock, Star } from 'lucide-react';
+import { Trophy, Target, TrendingUp, Clock, Star } from 'lucide-react';
 
 interface DoctorPerformance {
   id: string;

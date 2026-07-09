@@ -3,11 +3,24 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('node:crypto');
 const morgan = require('morgan');
 const promClient = require('prom-client');
 const { Pool } = require('pg');
 const { PrismaClient } = require('@prisma/client');
+const {
+  validateAppointmentStatus,
+  validateBillStatus,
+  validatePatientStatus,
+} = require('./lib/validation');
+const {
+  mapBillCreateInput,
+  mapBillUpdateInput,
+  mapMedicalRecordCreateInput,
+  mapMedicalRecordUpdateInput,
+  mapPatientCreateInput,
+  toDate,
+} = require('./lib/dto');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -1318,43 +1331,25 @@ app.get('/api/patients', authenticateToken, async (req, res) => {
 
 app.post('/api/patients', authenticateToken, async (req, res) => {
   try {
-    const { name, species, breed, age, gender, weight, ownerId, weightUnit, assignedDoctor, handlingDifficulty } = req.body;
+    const patientData = mapPatientCreateInput(req.body);
+    const statusError = validatePatientStatus(patientData.status);
+    if (statusError) {
+      return res.status(400).json({ error: statusError.message, details: statusError });
+    }
     if (USE_PRISMA) {
       const created = await prisma.patient.create({
-        data: {
-          name,
-          species,
-          breed,
-          age,
-          gender,
-          weight,
-          weightUnit: weightUnit || 'lbs',
-          ownerId,
-          assignedDoctor: assignedDoctor || null,
-          status: 'active',
-          handlingDifficulty: handlingDifficulty || null,
-        },
+        data: patientData,
         include: { owner: true },
       });
       return res.status(201).json(created);
     }
     const newPatient = {
       id: uuidv4(),
-      name,
-      species,
-      breed,
-      age,
-      gender,
-      weight,
-      weightUnit: weightUnit || 'lbs',
-      ownerId,
-      assignedDoctor: assignedDoctor || '',
-      status: 'active',
-      handlingDifficulty: handlingDifficulty || null,
+      ...patientData,
       createdAt: new Date().toISOString()
     };
     db.patients.push(newPatient);
-    const owner = db.owners.find(o => o.id === ownerId);
+    const owner = db.owners.find(o => o.id === patientData.ownerId);
     const patientWithOwner = { ...newPatient, owner: owner || null };
     return res.status(201).json(patientWithOwner);
   } catch (error) {
@@ -1388,6 +1383,10 @@ app.put('/api/patients/:id', authenticateToken, async (req, res) => {
   try {
     const patientId = req.params.id;
     const { name, species, breed, age, gender, weight, ownerId, weightUnit, status, assignedDoctor, handlingDifficulty } = req.body;
+    const statusError = validatePatientStatus(status);
+    if (statusError) {
+      return res.status(400).json({ error: statusError.message, details: statusError });
+    }
     if (USE_PRISMA) {
       const updated = await prisma.patient.update({
         where: { id: patientId },
@@ -1487,27 +1486,21 @@ app.get('/api/records', authenticateToken, async (req, res) => {
 
 app.post('/api/records', authenticateToken, async (req, res) => {
   try {
-    const { patientId, visitDate, symptoms, diagnosis, treatment, notes, veterinarian } = req.body;
+    const recordData = mapMedicalRecordCreateInput(req.body);
     if (USE_PRISMA) {
       const created = await prisma.medicalRecord.create({
-        data: { patientId, visitDate: new Date(visitDate), symptoms, diagnosis, treatment, notes, veterinarian },
+        data: recordData,
         include: { patient: true },
       });
       return res.status(201).json(created);
     }
     const newRecord = {
       id: uuidv4(),
-      patientId,
-      visitDate,
-      symptoms,
-      diagnosis,
-      treatment,
-      notes,
-      veterinarian,
+      ...recordData,
       createdAt: new Date().toISOString()
     };
     db.medical_records.push(newRecord);
-    const patient = db.patients.find(p => p.id === patientId);
+    const patient = db.patients.find(p => p.id === recordData.patientId);
     const recordWithPatient = { ...newRecord, patient: patient || null };
     return res.status(201).json(recordWithPatient);
   } catch (error) {
@@ -1541,11 +1534,11 @@ app.get('/api/records/patient/:patientId', authenticateToken, async (req, res) =
 app.put('/api/records/:id', authenticateToken, async (req, res) => {
   try {
     const recordId = req.params.id;
-    const { patientId, visitDate, symptoms, diagnosis, treatment, notes, veterinarian } = req.body;
+    const recordData = mapMedicalRecordUpdateInput(req.body);
     if (USE_PRISMA) {
       const updated = await prisma.medicalRecord.update({
         where: { id: recordId },
-        data: { patientId, visitDate: new Date(visitDate), symptoms, diagnosis, treatment, notes, veterinarian },
+        data: recordData,
         include: { patient: true },
       });
       return res.json(updated);
@@ -1556,16 +1549,11 @@ app.put('/api/records/:id', authenticateToken, async (req, res) => {
     }
     const updatedRecord = {
       ...db.medical_records[recordIndex],
-      patientId,
-      visitDate,
-      symptoms,
-      diagnosis,
-      treatment,
-      notes,
-      veterinarian
+      ...recordData,
+      updatedAt: new Date().toISOString()
     };
     db.medical_records[recordIndex] = updatedRecord;
-    const patient = db.patients.find(p => p.id === patientId);
+    const patient = db.patients.find(p => p.id === updatedRecord.patientId);
     const recordWithPatient = { ...updatedRecord, patient: patient || null };
     return res.json(recordWithPatient);
   } catch (error) {
@@ -1648,11 +1636,15 @@ app.get('/api/appointments', authenticateToken, async (req, res) => {
 app.post('/api/appointments', authenticateToken, async (req, res) => {
   try {
     const { patientId, date, time, duration, reason, notes, veterinarian, status } = req.body;
+    const statusError = validateAppointmentStatus(status);
+    if (statusError) {
+      return res.status(400).json({ error: statusError.message, details: statusError });
+    }
     if (USE_PRISMA) {
       const created = await prisma.appointment.create({
         data: {
           patientId,
-          date: new Date(date),
+          date: toDate(date, 'date'),
           time,
           duration,
           reason,
@@ -1700,10 +1692,14 @@ app.put('/api/appointments/:id', authenticateToken, async (req, res) => {
   try {
     const appointmentId = req.params.id;
     const { patientId, date, time, duration, reason, notes, veterinarian, status } = req.body;
+    const statusError = validateAppointmentStatus(status);
+    if (statusError) {
+      return res.status(400).json({ error: statusError.message, details: statusError });
+    }
     if (USE_PRISMA) {
       const updated = await prisma.appointment.update({
         where: { id: appointmentId },
-        data: { patientId, date: new Date(date), time, duration, reason, notes: notes || null, veterinarian, status },
+        data: { patientId, date: toDate(date, 'date'), time, duration, reason, notes: notes || null, veterinarian, status },
         include: { patient: { include: { owner: true } } },
       });
       return res.json(updated);
@@ -1749,6 +1745,13 @@ app.patch('/api/appointments/:id/status', authenticateToken, async (req, res) =>
   try {
     const appointmentId = req.params.id;
     const { status } = req.body;
+    const statusError = validateAppointmentStatus(status);
+    if (statusError || !status) {
+      return res.status(400).json({
+        error: statusError?.message || 'status is required',
+        details: statusError || { field: 'status', message: 'status is required' },
+      });
+    }
     if (USE_PRISMA) {
       const updated = await prisma.appointment.update({
         where: { id: appointmentId },
@@ -1830,36 +1833,18 @@ app.get('/api/bills', authenticateToken, async (req, res) => {
 
 app.post('/api/bills', authenticateToken, async (req, res) => {
   try {
-    const {
-      ownerId,
-      patientId,
-      appointmentId,
-      medicalRecordIds = [],
-      items = [],
-      subtotal,
-      tax,
-      totalAmount,
-      status = 'draft',
-      dueDate,
-      notes
-    } = req.body;
+    const statusError = validateBillStatus(req.body?.status || 'draft');
+    if (statusError) {
+      return res.status(400).json({ error: statusError.message, details: statusError });
+    }
+    const billData = mapBillCreateInput(req.body);
     if (USE_PRISMA) {
       const billCount = await prisma.bill.count();
       const billNumber = `BILL-${String(billCount + 1).padStart(6, '0')}`;
       const created = await prisma.bill.create({
         data: {
           billNumber,
-          ownerId,
-          patientId,
-          appointmentId: appointmentId || null,
-          medicalRecordIds,
-          items,
-          subtotal,
-          tax,
-          totalAmount,
-          status,
-          dueDate: new Date(dueDate),
-          notes: notes || null,
+          ...billData,
         },
         include: { owner: true, patient: true, appointment: true },
       });
@@ -1868,27 +1853,19 @@ app.post('/api/bills', authenticateToken, async (req, res) => {
     // Generate bill number
     const billCount = db.bills.length;
     const billNumber = `BILL-${String(billCount + 1).padStart(6, '0')}`;
+    const timestamp = new Date().toISOString();
     const newBill = {
       id: uuidv4(),
       billNumber,
-      ownerId,
-      patientId,
-      appointmentId,
-      medicalRecordIds,
-      items,
-      subtotal,
-      tax,
-      totalAmount,
-      status,
-      dueDate: new Date(dueDate),
-      notes,
-      createdAt: new Date().toISOString()
+      ...billData,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     db.bills.push(newBill);
-    const owner = db.owners.find(o => o.id === ownerId);
-    const patient = db.patients.find(p => p.id === patientId);
-    const appointment = appointmentId ? db.appointments.find(a => a.id === appointmentId) : null;
-    const medicalRecords = db.medical_records.filter(r => medicalRecordIds.includes(r.id));
+    const owner = db.owners.find(o => o.id === billData.ownerId);
+    const patient = db.patients.find(p => p.id === billData.patientId);
+    const appointment = billData.appointmentId ? db.appointments.find(a => a.id === billData.appointmentId) : null;
+    const medicalRecords = db.medical_records.filter(r => billData.medicalRecordIds.includes(r.id));
     const populatedBill = { ...newBill, owner, patient, appointment, medicalRecords };
     return res.status(201).json(populatedBill);
   } catch (error) {
@@ -1927,25 +1904,28 @@ app.get('/api/bills/:id', authenticateToken, async (req, res) => {
 app.put('/api/bills/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
+    const statusError = validateBillStatus(req.body?.status);
+    if (statusError) {
+      return res.status(400).json({ message: statusError.message, details: statusError });
+    }
+    const updateData = mapBillUpdateInput(req.body);
     if (USE_PRISMA) {
-      const data = { ...updateData };
-      if (data.dueDate) data.dueDate = new Date(data.dueDate);
       const updated = await prisma.bill.update({
         where: { id },
-        data,
+        data: updateData,
         include: { owner: true, patient: true, appointment: true },
       });
       return res.json(updated);
-    }
-    if (updateData.dueDate) {
-      updateData.dueDate = new Date(updateData.dueDate);
     }
     const billIndex = db.bills.findIndex(b => b.id === id);
     if (billIndex === -1) {
       return res.status(404).json({ message: 'Bill not found' });
     }
-    const updatedBill = { ...db.bills[billIndex], ...updateData };
+    const updatedBill = {
+      ...db.bills[billIndex],
+      ...updateData,
+      updatedAt: new Date().toISOString(),
+    };
     db.bills[billIndex] = updatedBill;
     const owner = db.owners.find(o => o.id === updatedBill.ownerId);
     const patient = db.patients.find(p => p.id === updatedBill.patientId);

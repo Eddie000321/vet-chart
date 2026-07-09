@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, TrendingUp, Clock } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Calendar, TrendingUp } from 'lucide-react';
 
 interface AppointmentData {
   doctor: string;
@@ -13,17 +13,9 @@ interface AppointmentChartProps {
 }
 
 const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) => {
-  const [appointmentData, setAppointmentData] = useState<AppointmentData[]>([]);
-  const [totalAppointments, setTotalAppointments] = useState(0);
-  const [growthRate, setGrowthRate] = useState(0);
-
-  useEffect(() => {
-    generateAppointmentData();
-  }, [selectedPeriod]);
-
-  const generateAppointmentData = () => {
+  const { appointmentData, totalAppointments, growthRate } = useMemo(() => {
     let data: AppointmentData[] = [];
-    let total = 0;
+    let growth = 0;
 
     if (selectedPeriod === 'week') {
       data = [
@@ -32,7 +24,7 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
         { doctor: 'Sarah Wilson', appointments: 18, color: 'bg-purple-500', percentage: 0 },
         { doctor: 'Michael Brown', appointments: 11, color: 'bg-orange-500', percentage: 0 }
       ];
-      setGrowthRate(7.2);
+      growth = 7.2;
     } else if (selectedPeriod === 'month') {
       data = [
         { doctor: 'J Han', appointments: 128, color: 'bg-blue-500', percentage: 0 },
@@ -40,7 +32,7 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
         { doctor: 'Sarah Wilson', appointments: 72, color: 'bg-purple-500', percentage: 0 },
         { doctor: 'Michael Brown', appointments: 44, color: 'bg-orange-500', percentage: 0 }
       ];
-      setGrowthRate(12.8);
+      growth = 12.8;
     } else {
       data = [
         { doctor: 'J Han', appointments: 1536, color: 'bg-blue-500', percentage: 0 },
@@ -48,10 +40,10 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
         { doctor: 'Sarah Wilson', appointments: 864, color: 'bg-purple-500', percentage: 0 },
         { doctor: 'Michael Brown', appointments: 528, color: 'bg-orange-500', percentage: 0 }
       ];
-      setGrowthRate(18.5);
+      growth = 18.5;
     }
 
-    total = data.reduce((sum, item) => sum + item.appointments, 0);
+    const total = data.reduce((sum, item) => sum + item.appointments, 0);
     
     // Calculate percentages
     data = data.map(item => ({
@@ -59,9 +51,12 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
       percentage: Math.round((item.appointments / total) * 100)
     }));
 
-    setAppointmentData(data);
-    setTotalAppointments(total);
-  };
+    return {
+      appointmentData: data,
+      totalAppointments: total,
+      growthRate: growth
+    };
+  }, [selectedPeriod]);
 
   const getPeriodLabel = () => {
     switch (selectedPeriod) {
@@ -99,8 +94,8 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
       </div>
 
       <div className="space-y-4">
-        {appointmentData.map((item, index) => (
-          <div key={index} className="flex items-center space-x-4">
+        {appointmentData.map((item) => (
+          <div key={item.doctor} className="flex items-center space-x-4">
             <div className="w-20 text-sm font-medium text-gray-600">
               Dr. {item.doctor}
             </div>
@@ -166,8 +161,8 @@ const AppointmentChart: React.FC<AppointmentChartProps> = ({ selectedPeriod }) =
         </div>
 
         <div className="grid grid-cols-2 gap-2 mt-4">
-          {appointmentData.map((item, index) => (
-            <div key={index} className="flex items-center space-x-2">
+          {appointmentData.map((item) => (
+            <div key={item.doctor} className="flex items-center space-x-2">
               <div className={`w-3 h-3 rounded-full ${item.color}`}></div>
               <span className="text-xs text-gray-600">Dr. {item.doctor}</span>
             </div>

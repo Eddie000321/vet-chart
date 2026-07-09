@@ -1,33 +1,34 @@
-# VetChart EMR System – 저장된 리포지토리 분석
+# VetChart EMR System – 현재 기술 스냅샷
 
-최종 업데이트: 2025-09-11
+최종 업데이트: 2026-07-09
 
 ## 개요
-- 목적: 수의병원 EMR(전자 의무기록) 시스템의 풀스택 예제. 프론트엔드(React/TS/Vite/Tailwind) + 백엔드(Node/Express)로 구성되며 인증/권한, 환자·보호자·진료기록·예약·청구 기능을 포함합니다.
-- 현재 상태: 백엔드는 인메모리(Mock) 데이터로 구동되며, Prisma/PostgreSQL 스키마는 준비되어 있으나 런타임에 사용되지는 않습니다. 프론트 일부 API(청구 목록 등)는 아직 mock을 사용합니다.
+- 목적: 수의병원 EMR(전자 의무기록) 워크플로우의 풀스택 프로토타입. 프론트엔드(React/TS/Vite/Tailwind) + 백엔드(Node/Express)로 구성되며 데모 인증, UI 역할 표시, 환자·보호자·진료기록·예약·청구 기능을 포함합니다.
+- 현재 상태: 기본 모드는 빠른 데모를 위한 인메모리 저장소이며, `PERSIST=prisma`로 보호자·환자·진료기록·예약·청구 엔티티를 Prisma/PostgreSQL에 저장할 수 있습니다. 인증 사용자는 아직 시드 데모 저장소를 사용합니다.
+- 안전 경계: 공개된 데모 계정과 허용적 CORS는 로컬·재설정 가능한 가상 데이터 전용입니다. endpoint RBAC·login rate limit·strict CORS가 없는 현재 서버/DB를 공유 백엔드로 노출하면 안 됩니다.
 
 ## 기술 스택
-- 프론트엔드: React 18, TypeScript, Vite, Tailwind CSS, lucide-react, date-fns, jsPDF/html2canvas(진료기록 PDF 생성)
+- 프론트엔드: React 18, TypeScript, Vite, Tailwind CSS, lucide-react, date-fns, jsPDF(진료기록 PDF 생성)
 - 백엔드: Node.js + Express, JWT 인증, bcrypt 비밀번호 해시
-- DB: Prisma 스키마(PostgreSQL)가 존재하나, 서버 코드는 현재 인메모리 저장소 사용
+- DB: 기본은 인메모리, 선택적으로 Prisma/PostgreSQL 저장 모드 제공
 
 ## 구조(요약)
 - 루트
-  - package.json: dev, dev:backend, dev:full, build, preview
+  - package.json: dev, test, lint, typecheck, build, preview
   - vite.config.ts: /api → http://localhost:3001 프록시 설정
   - src/: 컴포넌트, 컨텍스트, 서비스(API 래퍼), 타입, 유틸(PDF)
-  - .env: Supabase 관련 값 존재(코드에서 사용되지 않음)
+  - .env: Git에서 제외되는 로컬 실행 설정
 - 서버(server/)
-  - index.js: Express 앱, JWT 미들웨어, CRUD 엔드포인트(인메모리 데이터)
-  - prisma/schema.prisma: Owner/Patient/MedicalRecord/Appointment/Bill 모델 정의(PostgreSQL)
-  - .env: DATABASE_URL 정의(현재 코드 경로에서 미사용)
+  - index.js: Express 앱, JWT 미들웨어, 인메모리/Prisma CRUD 경로
+  - prisma/schema.prisma: User/Owner/Patient/MedicalRecord/Appointment/Bill 모델 정의(PostgreSQL)
+  - .env: JWT 시크릿과 Prisma/PostgreSQL 접속 설정
   - Docker: server/Dockerfile, 루트 docker-compose.yml
 
 ## 프론트엔드 세부
 - 인증 흐름: src/contexts/AuthContext.tsx에서 로컬 스토리지 토큰 확인 후 /api/auth/me로 세션 복원
 - 서비스 레이어: src/services/api.ts에서 엔드포인트 래핑 및 공통 헤더/에러 처리
 - UI: src/App.tsx 탭 기반 레이아웃(Header/Sidebar/메인). 대시보드/보호자/환자/기록/예약/멤버/청구 모듈
-- PDF: src/utils/pdfGenerator.ts에서 jsPDF + html2canvas로 진료기록 PDF 생성/다운로드/인쇄
+- PDF: src/utils/pdfGenerator.ts에서 jsPDF로 진료기록 PDF 생성/다운로드/인쇄
 
 ## 백엔드(API) 세부
 - 인증: POST /api/auth/login, GET /api/auth/me (JWT)
@@ -46,31 +47,30 @@
 - 프록시: 프론트 /api 요청은 vite.config.ts 설정으로 3001로 전달
 
 ## 주의/개선 포인트
-1) 데이터 계층 불일치
-- 서버는 인메모리 저장, Prisma/PostgreSQL 스키마는 미사용
-- 프론트 billsAPI.getAll 등 일부 mock 사용 → 실제 API로 일원화 필요
+1) 데이터 계층 경계
+- 기본 인메모리 모드와 선택적 Prisma 모드를 모두 유지하므로 두 경로의 계약 통합 테스트가 더 필요
+- 인증은 아직 인메모리 데모 사용자를 사용하며 endpoint 단위 RBAC은 완성되지 않음
 
 2) 보안 및 설정
-- JWT 시크릿 기본값 'your-secret-key' 하드코딩 → 환경변수 필수화
+- JWT 시크릿은 직접 서버 실행 시 필수이며, Docker Compose의 기본값은 로컬 데모 전용
 - CORS 전역 허용, 레이트리밋/브루트포스 방어 없음
-- 루트 .env의 외부 서비스 키 존재(미사용) → 비노출/정리 필요
+- 로컬 `.env` 파일과 데이터베이스 백업은 Git/Docker build context에서 계속 제외해야 함
 
 3) 의존성/버전/도커 구성
-- 루트와 서버 간 Express/의존성 혼재(루트: express@^5, 서버: express@^4) → 일관화 권장
-- server/Dockerfile EXPOSE 3000 vs 서버 포트 3001, compose는 3001:3001 → 포트 동기화 필요
+- 프론트엔드와 서버 의존성은 각 package에 분리되어 있으며 lockfile로 고정
+- server 컨테이너는 Node 24, `npm ci`, Prisma Client fail-closed 생성을 사용
 
-4) 테스트 부재
-- 단위/통합/계약 테스트 없음 → 핵심 API/서비스 테스트 도입 권장
+4) 테스트 범위
+- 현재 프론트엔드 23개와 서버 11개, 총 34개 테스트가 있으며 PostgreSQL 실제 실행·브라우저 E2E·PDF 생성 통합 테스트는 추가 필요
 
 ## 제안 로드맵
-- 백엔드 DB 연동: Prisma 적용(리포지토리 패턴), 인메모리 로직 → Prisma Client로 대체, 마이그레이션/시드 추가
-- 프론트-백엔드 일관화: mock 제거, 실제 엔드포인트 사용, 에러/로딩/필터 표준화
+- 백엔드 DB 연동: 스키마와 실제 migration의 FK 정책을 일치시키고 PostgreSQL 통합 테스트 추가
+- 프론트-백엔드 일관화: 요청/응답 계약, 에러/로딩/필터 처리를 HTTP 통합 테스트로 검증
 - 보안 강화: 환경변수 강제, CORS 제한, 레이트리밋, 비밀번호 정책 적용
 - 운영 구성: Dockerfile/compose 포트/헬스체크 정리, 스크립트 정돈
-- 품질: ESLint/TS 유지, Vitest/Playwright 도입, CI에 lint/build/test 파이프라인 추가
+- 품질: Node 24 CI에서 test/lint/typecheck/build/Prisma/audit gate 유지, PostgreSQL·브라우저 통합 커버리지 확장
 
 ## 다음 액션(옵션)
-- Prisma 연결 작업 시작(모델 기준으로 각 엔드포인트 단계적 이관)
-- billsAPI mock 제거 → 서버 /api/bills 연동
-- Docker 포트/환경변수 정리 및 README 링크 업데이트
-
+- `Restrict` 스키마 변경을 실제 migration으로 생성하고 삭제 보관 규칙 검증
+- endpoint RBAC, login rate limit, strict CORS, DB probe 보호 추가
+- 청구 DTO/날짜/금액/번호 계약과 PDF 출력 검증

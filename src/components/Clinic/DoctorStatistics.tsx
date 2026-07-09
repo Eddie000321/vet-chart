@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, TrendingUp, Calendar, DollarSign, Star, Activity } from 'lucide-react';
+import { User, Calendar, DollarSign, Star } from 'lucide-react';
 
 interface DoctorPerformance {
   id: string;

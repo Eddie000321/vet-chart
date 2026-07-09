@@ -8,6 +8,8 @@ import AppointmentEditForm from './AppointmentEditForm';
 import CalendarView from './CalendarView';
 import BusinessHoursSettings, { BusinessHoursConfig } from '../Settings/BusinessHoursSettings';
 import { useBusinessHours } from '../../hooks/useBusinessHours';
+import { getErrorMessage } from '../../utils/errors';
+import { parseDate } from '../../utils/dates';
 
 const AppointmentList: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -24,11 +26,6 @@ const AppointmentList: React.FC = () => {
   const [showBusinessHoursSettings, setShowBusinessHoursSettings] = useState(false);
   const { businessHours, updateBusinessHours } = useBusinessHours();
   const [initialAppointmentData, setInitialAppointmentData] = useState<{ date: string; time: string; veterinarian: string } | null>(null);
-
-  const handleDayClick = (date: Date) => {
-    setCurrentDate(date);
-    setViewMode('day');
-  };
 
   useEffect(() => {
     fetchAppointments();
@@ -94,8 +91,8 @@ const AppointmentList: React.FC = () => {
     try {
       await appointmentsAPI.delete(appointmentId);
       setAppointments(prev => prev.filter(appointment => appointment.id !== appointmentId));
-    } catch (error: any) {
-      alert(error.message || 'Failed to delete appointment');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to delete appointment'));
     } finally {
       setDeletingId(null);
     }
@@ -107,8 +104,8 @@ const AppointmentList: React.FC = () => {
       setAppointments(prev => prev.map(appointment => 
         appointment.id === appointmentId ? updatedAppointment : appointment
       ));
-    } catch (error: any) {
-      alert(error.message || 'Failed to update appointment status');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to update appointment status'));
     }
   };
 
@@ -133,7 +130,7 @@ const AppointmentList: React.FC = () => {
   };
 
   const getDateLabel = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseDate(dateString);
     if (isToday(date)) return 'Today';
     if (isTomorrow(date)) return 'Tomorrow';
     if (isYesterday(date)) return 'Yesterday';
@@ -376,11 +373,6 @@ const AppointmentList: React.FC = () => {
           currentDate={currentDate}
           setCurrentDate={setCurrentDate}
           onAppointmentClick={handleEditAppointment}
-          onStatusChange={handleStatusChange}
-          onDeleteAppointment={handleDeleteAppointment}
-          deletingId={deletingId}
-          onDayClick={handleDayClick}
-          onAppointmentUpdated={handleAppointmentUpdated}
           onAddAppointment={handleAddAppointmentFromCalendar}
         />
       )}

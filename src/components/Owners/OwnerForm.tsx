@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { Owner } from '../../types';
 import { ownersAPI } from '../../services/api';
+import { getErrorMessage } from '../../utils/errors';
 
 interface OwnerFormProps {
   onClose: () => void;
@@ -35,8 +36,13 @@ const OwnerForm: React.FC<OwnerFormProps> = ({ onClose, onOwnerAdded, onOwnerUpd
         const newOwner = await ownersAPI.create(formData);
         onOwnerAdded(newOwner);
       }
-    } catch (err: any) {
-      setError(err.message || `Failed to ${editingOwner ? 'update' : 'add'} owner`);
+    } catch (err: unknown) {
+      setError(
+        getErrorMessage(
+          err,
+          `Failed to ${editingOwner ? 'update' : 'add'} owner`
+        )
+      );
     } finally {
       setLoading(false);
     }

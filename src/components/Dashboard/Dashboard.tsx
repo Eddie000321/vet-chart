@@ -5,6 +5,7 @@ import { dashboardAPI } from '../../services/api';
 import { format } from 'date-fns';
 import WeeklyScheduleChart from './WeeklyScheduleChart';
 import QuickActionsConfigModal from './QuickActionsConfigModal';
+import { parseDate } from '../../utils/dates';
 
 interface QuickActionsConfig {
   patients: boolean;
@@ -18,6 +19,53 @@ interface DashboardProps {
   onNavigate?: (tab: string) => void;
 }
 
+const DEFAULT_QUICK_ACTIONS_CONFIG: QuickActionsConfig = {
+  patients: true,
+  owners: true,
+  records: true,
+  appointments: true,
+  members: false
+};
+
+const QUICK_ACTIONS_STORAGE_KEY = 'quickActionsConfig:v1';
+const LEGACY_QUICK_ACTIONS_STORAGE_KEY = 'quickActionsConfig';
+
+const loadQuickActionsConfig = (): QuickActionsConfig => {
+  try {
+    const savedConfig =
+      localStorage.getItem(QUICK_ACTIONS_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_QUICK_ACTIONS_STORAGE_KEY);
+    if (!savedConfig) {
+      return DEFAULT_QUICK_ACTIONS_CONFIG;
+    }
+
+    const parsed: unknown = JSON.parse(savedConfig);
+    if (typeof parsed !== 'object' || parsed === null) {
+      return DEFAULT_QUICK_ACTIONS_CONFIG;
+    }
+
+    return Object.fromEntries(
+      Object.entries(DEFAULT_QUICK_ACTIONS_CONFIG).map(([key, defaultValue]) => [
+        key,
+        typeof (parsed as Record<string, unknown>)[key] === 'boolean'
+          ? (parsed as Record<string, boolean>)[key]
+          : defaultValue
+      ])
+    ) as unknown as QuickActionsConfig;
+  } catch {
+    return DEFAULT_QUICK_ACTIONS_CONFIG;
+  }
+};
+
+const saveQuickActionsConfig = (config: QuickActionsConfig) => {
+  try {
+    localStorage.setItem(QUICK_ACTIONS_STORAGE_KEY, JSON.stringify(config));
+    localStorage.removeItem(LEGACY_QUICK_ACTIONS_STORAGE_KEY);
+  } catch {
+    // Preferences remain usable for this session when storage is unavailable.
+  }
+};
+
 const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const [stats, setStats] = useState<DashboardStats>({
     totalPatients: 0,
@@ -27,13 +75,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   });
   const [loading, setLoading] = useState(true);
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [quickActionsConfig, setQuickActionsConfig] = useState<QuickActionsConfig>({
-    patients: true,
-    owners: true,
-    records: true,
-    appointments: true,
-    members: false
-  });
+  const [quickActionsConfig, setQuickActionsConfig] =
+    useState<QuickActionsConfig>(loadQuickActionsConfig);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -50,21 +93,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     fetchStats();
   }, []);
 
-  useEffect(() => {
-    // Load quick actions config from localStorage
-    const savedConfig = localStorage.getItem('quickActionsConfig');
-    if (savedConfig) {
-      try {
-        setQuickActionsConfig(JSON.parse(savedConfig));
-      } catch (error) {
-        console.error('Failed to parse quick actions config:', error);
-      }
-    }
-  }, []);
-
   const handleConfigSave = (config: QuickActionsConfig) => {
     setQuickActionsConfig(config);
-    localStorage.setItem('quickActionsConfig', JSON.stringify(config));
+    saveQuickActionsConfig(config);
     setShowConfigModal(false);
   };
 
@@ -184,12 +215,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card, index) => {
+        {statCards.map((card) => {
           const Icon = card.icon;
           return (
-            <div 
-              key={index} 
-              className={`${card.bgColor} rounded-xl p-6 border border-gray-100 shadow-sm cursor-pointer hover:shadow-md transform hover:scale-105 transition-all duration-200`}
+            <button
+              type="button"
+              key={card.title}
+              className={`${card.bgColor} w-full rounded-xl p-6 border border-gray-100 shadow-sm text-left cursor-pointer hover:shadow-md transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2`}
               onClick={() => handleCardClick(card.navigateTo)}
             >
               <div className="flex items-center justify-between">
@@ -201,7 +233,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                   <Icon className="w-6 h-6 text-white" />
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -227,7 +259,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                       {record.diagnosis}
                     </p>
                     <p className="text-xs text-gray-400">
-                      {format(new Date(record.visitDate), 'MMM dd, yyyy')}
+                      {format(parseDate(record.visitDate), 'MMM dd, yyyy')}
                     </p>
                   </div>
                 </div>

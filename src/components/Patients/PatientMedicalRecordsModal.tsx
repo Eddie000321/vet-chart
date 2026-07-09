@@ -4,6 +4,7 @@ import { Patient, MedicalRecord } from '../../types';
 import { recordsAPI } from '../../services/api';
 import { format } from 'date-fns';
 import RecordForm from '../Records/RecordForm';
+import { parseDate } from '../../utils/dates';
 
 interface PatientMedicalRecordsModalProps {
   patient: Patient;
@@ -16,19 +17,29 @@ const PatientMedicalRecordsModal: React.FC<PatientMedicalRecordsModalProps> = ({
   const [showAddRecordForm, setShowAddRecordForm] = useState(false);
 
   useEffect(() => {
-    fetchPatientRecords();
-  }, [patient.id]);
+    let isActive = true;
 
-  const fetchPatientRecords = async () => {
-    try {
-      const data = await recordsAPI.getByPatientId(patient.id);
-      setRecords(data);
-    } catch (error) {
-      console.error('Failed to fetch patient records:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchPatientRecords = async () => {
+      try {
+        const data = await recordsAPI.getByPatientId(patient.id);
+        if (isActive) {
+          setRecords(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch patient records:', error);
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchPatientRecords();
+
+    return () => {
+      isActive = false;
+    };
+  }, [patient.id]);
 
   const getSpeciesColor = (species: string) => {
     const colors = {
@@ -104,7 +115,7 @@ const PatientMedicalRecordsModal: React.FC<PatientMedicalRecordsModalProps> = ({
                           <div className="flex items-center space-x-1">
                             <Calendar className="w-4 h-4" />
                             <span className="font-medium">
-                              {format(new Date(record.visitDate), 'MMM dd, yyyy')}
+                              {format(parseDate(record.visitDate), 'MMM dd, yyyy')}
                             </span>
                           </div>
                           <div className="flex items-center space-x-1">

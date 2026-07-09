@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Clock, User, X, PawPrint, Phone, Mail } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, User, X, PawPrint } from 'lucide-react';
 import { format, startOfWeek, addDays, isSameDay, addWeeks, subWeeks } from 'date-fns';
 import { useBusinessHours } from '../../hooks/useBusinessHours';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
+import { parseDate } from '../../utils/dates';
 
 interface Appointment {
   id: string;
@@ -65,7 +66,7 @@ const WeeklyScheduleChart: React.FC = () => {
   const getAppointmentsForDay = (date: Date) => {
     return appointments.filter(apt => {
       const doctorName = `${user?.firstName} ${user?.lastName}`;
-      return isSameDay(new Date(apt.date), date) && 
+      return isSameDay(parseDate(apt.date), date) &&
              apt.status === 'scheduled' &&
              apt.veterinarian === doctorName;
     }
@@ -115,13 +116,13 @@ const WeeklyScheduleChart: React.FC = () => {
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center space-x-3">
           <Calendar className="w-5 h-5 text-gray-400" />
           <h2 className="text-lg font-semibold text-gray-900">Weekly Schedule</h2>
         </div>
         
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end sm:gap-4">
           <button
             onClick={() => navigateWeek('prev')}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -153,7 +154,7 @@ const WeeklyScheduleChart: React.FC = () => {
       </div>
 
       <div className="overflow-x-auto">
-        <div className="min-w-full">
+        <div className="min-w-[48rem]">
           {/* Header with days */}
           <div className="grid grid-cols-8 gap-0 mb-2">
             <div className="p-2 text-xs font-medium text-gray-500 text-center">Time</div>
@@ -257,7 +258,7 @@ const WeeklyScheduleChart: React.FC = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Appointment Details</h3>
                   <p className="text-sm text-gray-500">
-                    {format(new Date(selectedAppointment.date), 'EEEE, MMMM do, yyyy')}
+                    {format(parseDate(selectedAppointment.date), 'EEEE, MMMM do, yyyy')}
                   </p>
                 </div>
               </div>

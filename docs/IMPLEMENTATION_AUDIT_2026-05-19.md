@@ -1,0 +1,35 @@
+# VetChart Implementation Audit - 2026-05-19
+
+## Resume-Safe Positioning
+
+VetChart is a portfolio full-stack veterinary EMR system/prototype. It is strong evidence for React, Express, JWT-based demo auth, Prisma/PostgreSQL mode, appointment/records/billing workflows, metrics, DB health probes, k6 scenarios, and operational documentation.
+
+Do not describe it as a production-ready, compliance-ready, or fully RBAC-enforced EMR.
+
+## Confirmed Implementation Scope
+
+- Frontend: React/TypeScript/Vite clinic workflows for owners, patients, medical records, appointments, billing, dashboards, and settings.
+- Backend: Express API with JWT middleware, request logging, health checks, Prometheus metrics, and DB health/probe endpoints.
+- Persistence:
+  - Default mode uses in-memory demo data.
+  - `PERSIST=prisma` uses Prisma/PostgreSQL for owners, patients, medical records, appointments, and bills.
+  - Runtime auth still reads the seeded in-memory demo users.
+- Data model: Prisma models exist for `User`, `Owner`, `Patient`, `MedicalRecord`, `Appointment`, and `Bill`.
+- Load/DB evidence: k6 scenarios, DB probe routes, SQL indexing exercises, and synthetic seed scripts exist.
+
+## Improvements Applied
+
+- Added server-side validation helpers for patient, appointment, and bill status values.
+- Added Node test coverage for the validation rules.
+- Added route-level status validation for patient updates, appointment create/update/status changes, and bill create/update flows.
+- Changed Prisma delete relations from cascade to restrict for core owner, patient, medical-record, appointment, and bill relationships so record retention is safer by default.
+- Updated README wording to remove the obsolete "Prisma not wired" statement and clarify current DB-backed mode.
+
+## Remaining Gaps
+
+- Login and `/api/auth/me` still use in-memory users rather than Prisma `User`.
+- Endpoint-level RBAC is not complete.
+- `Bill.medicalRecordIds` should become a join table for FK integrity.
+- Bill number generation should move from count-based logic to a DB-backed sequence.
+- Soft delete and audit trail are still planned.
+- k6/DBRE benchmark result values should be recorded only after actual runs.

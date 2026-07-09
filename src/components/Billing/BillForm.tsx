@@ -4,6 +4,8 @@ import { Bill, BillItem, Owner, Patient, MedicalRecord } from '../../types';
 import { billsAPI, ownersAPI, patientsAPI, recordsAPI } from '../../services/api';
 import { ConfigurableBillItem } from './BillItemSettingsModal';
 import MultiSelectConfiguredItemsModal from './MultiSelectConfiguredItemsModal';
+import { getErrorMessage } from '../../utils/errors';
+import { addLocalDays, formatDateInput, parseDate } from '../../utils/dates';
 
 interface BillFormProps {
   onClose: () => void;
@@ -16,8 +18,12 @@ const BillForm: React.FC<BillFormProps> = ({ onClose, onBillAdded, editingBill, 
   const [formData, setFormData] = useState({
     ownerId: editingBill?.ownerId || '',
     patientId: editingBill?.patientId || '',
-    billDate: editingBill?.billDate.split('T')[0] || new Date().toISOString().split('T')[0],
-    dueDate: editingBill?.dueDate.split('T')[0] || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    billDate: editingBill
+      ? formatDateInput(parseDate(editingBill.billDate))
+      : formatDateInput(new Date()),
+    dueDate: editingBill
+      ? formatDateInput(parseDate(editingBill.dueDate))
+      : formatDateInput(addLocalDays(new Date(), 30)),
     notes: editingBill?.notes || '',
     taxRate: editingBill ? (editingBill.tax / editingBill.subtotal) : 0.08
   });
@@ -37,28 +43,25 @@ const BillForm: React.FC<BillFormProps> = ({ onClose, onBillAdded, editingBill, 
   const [patientSearchTerm, setPatientSearchTerm] = useState('');
   const [showOwnerDropdown, setShowOwnerDropdown] = useState(false);
   const [showPatientDropdown, setShowPatientDropdown] = useState(false);
-  const [selectedOwnerName, setSelectedOwnerName] = useState('');
-  const [selectedPatientName, setSelectedPatientName] = useState('');
+  const [selectedOwnerName, setSelectedOwnerName] = useState(() =>
+    editingBill?.owner
+      ? `${editingBill.owner.firstName} ${editingBill.owner.lastName}`
+      : ''
+  );
+  const [selectedPatientName, setSelectedPatientName] = useState(() =>
+    editingBill?.patient
+      ? `${editingBill.patient.name} (${editingBill.patient.species})`
+      : ''
+  );
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showQuickAdd, setShowQuickAdd] = useState<number | null>(null);
-  const [showAddItemDropdown, setShowAddItemDropdown] = useState(false);
   const [showMultiSelectModal, setShowMultiSelectModal] = useState(false);
 
   useEffect(() => {
     fetchOwners();
     fetchPatients();
-    
-    // Set initial owner and patient names if editing
-    if (editingBill) {
-      if (editingBill.owner) {
-        setSelectedOwnerName(`${editingBill.owner.firstName} ${editingBill.owner.lastName}`);
-      }
-      if (editingBill.patient) {
-        setSelectedPatientName(`${editingBill.patient.name} (${editingBill.patient.species})`);
-      }
-    }
   }, []);
 
   useEffect(() => {
@@ -140,8 +143,13 @@ const BillForm: React.FC<BillFormProps> = ({ onClose, onBillAdded, editingBill, 
         const newBill = await billsAPI.create(billData);
         onBillAdded(newBill);
       }
-    } catch (err: any) {
-      setError(err.message || `Failed to ${editingBill ? 'update' : 'create'} bill`);
+    } catch (err: unknown) {
+      setError(
+        getErrorMessage(
+          err,
+          `Failed to ${editingBill ? 'update' : 'create'} bill`
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -226,22 +234,6 @@ const BillForm: React.FC<BillFormProps> = ({ onClose, onBillAdded, editingBill, 
       totalPrice: 0
     };
     setItems([...items, newItem]);
-  };
-
-  const addConfiguredItem = () => {
-    const newItem: BillItem = {
-      id: Date.now().toString(),
-      description: '',
-      quantity: 1,
-      unitPrice: 0,
-      totalPrice: 0
-    };
-    const newIndex = items.length;
-    setItems([...items, newItem]);
-    // Automatically open the quick add dropdown for the new item
-    setTimeout(() => {
-      setShowQuickAdd(newIndex);
-    }, 100);
   };
 
   const handleMultiSelectItems = (selectedItems: ConfigurableBillItem[]) => {
@@ -643,7 +635,7 @@ const BillForm: React.FC<BillFormProps> = ({ onClose, onBillAdded, editingBill, 
                     <div className="flex-1">
                       <div className="flex items-center space-x-2">
                         <span className="text-sm font-medium text-gray-900">
-                          {new Date(record.visitDate).toLocaleDateString()}
+                          {parseDate(record.visitDate).toLocaleDateString()}
                         </span>
                         <span className="text-xs text-gray-500">
                           Dr. {record.veterinarian}

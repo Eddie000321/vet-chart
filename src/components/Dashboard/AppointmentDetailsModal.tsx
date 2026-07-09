@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Calendar, Clock, User, PawPrint, FileText, Phone, Mail, CheckCircle } from 'lucide-react';
 import { Appointment } from '../../types';
 import { format } from 'date-fns';
+import { parseDate } from '../../utils/dates';
 
 interface AppointmentDetailsModalProps {
   appointment: Appointment;
@@ -49,7 +50,7 @@ const AppointmentDetailsModal: React.FC<AppointmentDetailsModalProps> = ({ appoi
             <div>
               <h2 className="text-xl font-semibold text-gray-900">Appointment Details</h2>
               <p className="text-sm text-gray-500">
-                {format(new Date(appointment.date), 'EEEE, MMMM do, yyyy')}
+                {format(parseDate(appointment.date), 'EEEE, MMMM do, yyyy')}
               </p>
             </div>
           </div>

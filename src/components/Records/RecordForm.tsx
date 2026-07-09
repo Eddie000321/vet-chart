@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { X, Search, ChevronDown } from 'lucide-react';
 import { MedicalRecord, Patient } from '../../types';
 import { recordsAPI, patientsAPI } from '../../services/api';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
+import { getErrorMessage } from '../../utils/errors';
+import { formatDateInput } from '../../utils/dates';
 
 interface RecordFormProps {
   onClose: () => void;
@@ -14,13 +16,13 @@ const RecordForm: React.FC<RecordFormProps> = ({ onClose, onRecordAdded, preSele
   const { user } = useAuth();
   const [formData, setFormData] = useState({
     patientId: preSelectedPatientId || '',
-    visitDate: new Date().toISOString().split('T')[0],
+    visitDate: formatDateInput(new Date()),
     recordType: 'treatment' as 'vaccine' | 'surgery' | 'treatment' | 'dental',
     symptoms: '',
     diagnosis: '',
     treatment: '',
     notes: '',
-    veterinarian: `${user?.firstName} ${user?.lastName}` || ''
+    veterinarian: [user?.firstName, user?.lastName].filter(Boolean).join(' ')
   });
   const [patients, setPatients] = useState<Patient[]>([]);
   const [filteredPatients, setFilteredPatients] = useState<Patient[]>([]);
@@ -75,8 +77,8 @@ const RecordForm: React.FC<RecordFormProps> = ({ onClose, onRecordAdded, preSele
       };
       const newRecord = await recordsAPI.create(recordData);
       onRecordAdded(newRecord);
-    } catch (err: any) {
-      setError(err.message || 'Failed to add record');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to add record'));
     } finally {
       setLoading(false);
     }

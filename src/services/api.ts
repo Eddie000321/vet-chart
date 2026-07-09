@@ -1,4 +1,36 @@
+import type {
+  Appointment,
+  Bill,
+  DashboardStats,
+  MedicalRecord,
+  Owner,
+  Patient,
+  User
+} from '../types';
+
 const API_BASE_URL = '/api';
+
+type OwnerInput = Omit<Owner, 'id' | 'createdAt'>;
+type PatientInput = Omit<Patient, 'id' | 'createdAt' | 'owner'>;
+type MedicalRecordInput = Omit<MedicalRecord, 'id' | 'createdAt' | 'patient'>;
+type AppointmentInput = Omit<Appointment, 'id' | 'createdAt' | 'patient'>;
+type BillInput = Omit<
+  Bill,
+  | 'id'
+  | 'billNumber'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'owner'
+  | 'patient'
+  | 'appointment'
+  | 'medicalRecords'
+> & { taxRate?: number };
+type MockBillInput = BillInput & { billNumber?: string };
+
+interface AuthResponse {
+  token: string;
+  user: User;
+}
 
 // Helper function to get auth headers
 const getAuthHeaders = () => {
@@ -10,12 +42,21 @@ const getAuthHeaders = () => {
 };
 
 // Helper function to handle API responses
-const handleResponse = async (response: Response) => {
+const handleResponse = async <T>(response: Response): Promise<T> => {
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Network error' }));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    const error: unknown = await response
+      .json()
+      .catch(() => ({ message: 'Network error' }));
+    const payload = typeof error === 'object' && error !== null
+      ? error as Record<string, unknown>
+      : null;
+    const message = payload?.message || payload?.error;
+    const displayMessage = typeof message === 'string' && message.trim()
+      ? message
+      : `HTTP error! status: ${response.status}`;
+    throw new Error(displayMessage);
   }
-  return response.json();
+  return response.json() as Promise<T>;
 };
 
 // Auth API
@@ -26,14 +67,14 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
-    return handleResponse(response);
+    return handleResponse<AuthResponse>(response);
   },
 
   getCurrentUser: async () => {
     const response = await fetch(`${API_BASE_URL}/auth/me`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<User>(response);
   }
 };
 
@@ -43,32 +84,32 @@ export const ownersAPI = {
     const response = await fetch(`${API_BASE_URL}/owners`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Owner[]>(response);
   },
 
-  create: async (ownerData: any) => {
+  create: async (ownerData: OwnerInput) => {
     const response = await fetch(`${API_BASE_URL}/owners`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(ownerData)
     });
-    return handleResponse(response);
+    return handleResponse<Owner>(response);
   },
 
   getById: async (id: string) => {
     const response = await fetch(`${API_BASE_URL}/owners/${id}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Owner>(response);
   },
 
-  update: async (id: string, ownerData: any) => {
+  update: async (id: string, ownerData: OwnerInput) => {
     const response = await fetch(`${API_BASE_URL}/owners/${id}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(ownerData)
     });
-    return handleResponse(response);
+    return handleResponse<Owner>(response);
   },
 
   delete: async (id: string) => {
@@ -76,7 +117,7 @@ export const ownersAPI = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<{ message: string }>(response);
   }
 };
 
@@ -86,32 +127,32 @@ export const patientsAPI = {
     const response = await fetch(`${API_BASE_URL}/patients`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Patient[]>(response);
   },
 
-  create: async (patientData: any) => {
+  create: async (patientData: PatientInput) => {
     const response = await fetch(`${API_BASE_URL}/patients`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(patientData)
     });
-    return handleResponse(response);
+    return handleResponse<Patient>(response);
   },
 
   getById: async (id: string) => {
     const response = await fetch(`${API_BASE_URL}/patients/${id}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Patient>(response);
   },
 
-  update: async (id: string, patientData: any) => {
+  update: async (id: string, patientData: PatientInput) => {
     const response = await fetch(`${API_BASE_URL}/patients/${id}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(patientData)
     });
-    return handleResponse(response);
+    return handleResponse<Patient>(response);
   },
 
   delete: async (id: string) => {
@@ -119,7 +160,7 @@ export const patientsAPI = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<{ message: string }>(response);
   }
 };
 
@@ -129,32 +170,32 @@ export const recordsAPI = {
     const response = await fetch(`${API_BASE_URL}/records`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<MedicalRecord[]>(response);
   },
 
-  create: async (recordData: any) => {
+  create: async (recordData: MedicalRecordInput) => {
     const response = await fetch(`${API_BASE_URL}/records`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(recordData)
     });
-    return handleResponse(response);
+    return handleResponse<MedicalRecord>(response);
   },
 
   getByPatientId: async (patientId: string) => {
     const response = await fetch(`${API_BASE_URL}/records/patient/${patientId}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<MedicalRecord[]>(response);
   },
 
-  update: async (id: string, recordData: any) => {
+  update: async (id: string, recordData: MedicalRecordInput) => {
     const response = await fetch(`${API_BASE_URL}/records/${id}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(recordData)
     });
-    return handleResponse(response);
+    return handleResponse<MedicalRecord>(response);
   }
 };
 
@@ -164,25 +205,25 @@ export const appointmentsAPI = {
     const response = await fetch(`${API_BASE_URL}/appointments`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Appointment[]>(response);
   },
 
-  create: async (appointmentData: any) => {
+  create: async (appointmentData: AppointmentInput) => {
     const response = await fetch(`${API_BASE_URL}/appointments`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(appointmentData)
     });
-    return handleResponse(response);
+    return handleResponse<Appointment>(response);
   },
 
-  update: async (id: string, appointmentData: any) => {
+  update: async (id: string, appointmentData: AppointmentInput) => {
     const response = await fetch(`${API_BASE_URL}/appointments/${id}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(appointmentData)
     });
-    return handleResponse(response);
+    return handleResponse<Appointment>(response);
   },
 
   updateStatus: async (id: string, status: string) => {
@@ -191,7 +232,7 @@ export const appointmentsAPI = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ status })
     });
-    return handleResponse(response);
+    return handleResponse<Appointment>(response);
   },
 
   delete: async (id: string) => {
@@ -199,7 +240,7 @@ export const appointmentsAPI = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<{ message: string }>(response);
   }
 };
 
@@ -209,7 +250,7 @@ export const dashboardAPI = {
     const response = await fetch(`${API_BASE_URL}/dashboard/stats`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<DashboardStats>(response);
   }
 };
 
@@ -574,7 +615,7 @@ export const billsAPI_MOCK = {
     ]);
   },
 
-  create: async (billData: any) => {
+  create: async (billData: MockBillInput) => {
     // Simulate API call for creating bill
     const newBill = {
       id: Date.now().toString(),
@@ -592,10 +633,10 @@ export const billsAPI_MOCK = {
     const response = await fetch(`${API_BASE_URL}/bills/${id}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Bill>(response);
   },
 
-  update: async (id: string, billData: any) => {
+  update: async (id: string, billData: MockBillInput) => {
     // Simulate API call for updating bill
     const updatedBill = {
       id,
@@ -610,7 +651,7 @@ export const billsAPI_MOCK = {
 
   delete: async (id: string) => {
     // Simulate API call for deleting bill
-    return Promise.resolve({ success: true });
+    return Promise.resolve({ message: `Bill ${id} deleted successfully` });
   },
 
   getByOwnerId: async (ownerId: string) => {
@@ -634,32 +675,32 @@ export const billsAPI = {
     const response = await fetch(`${API_BASE_URL}/bills`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Bill[]>(response);
   },
 
-  create: async (billData: any) => {
+  create: async (billData: BillInput) => {
     const response = await fetch(`${API_BASE_URL}/bills`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(billData)
     });
-    return handleResponse(response);
+    return handleResponse<Bill>(response);
   },
 
   getById: async (id: string) => {
     const response = await fetch(`${API_BASE_URL}/bills/${id}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Bill>(response);
   },
 
-  update: async (id: string, billData: any) => {
+  update: async (id: string, billData: BillInput) => {
     const response = await fetch(`${API_BASE_URL}/bills/${id}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(billData)
     });
-    return handleResponse(response);
+    return handleResponse<Bill>(response);
   },
 
   delete: async (id: string) => {
@@ -667,20 +708,20 @@ export const billsAPI = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<{ message: string }>(response);
   },
 
   getByOwnerId: async (ownerId: string) => {
     const response = await fetch(`${API_BASE_URL}/bills/owner/${ownerId}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Bill[]>(response);
   },
 
   getByPatientId: async (patientId: string) => {
     const response = await fetch(`${API_BASE_URL}/bills/patient/${patientId}`, {
       headers: getAuthHeaders()
     });
-    return handleResponse(response);
+    return handleResponse<Bill[]>(response);
   }
 };

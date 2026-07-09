@@ -17,20 +17,32 @@ const OwnerPetsModal: React.FC<OwnerPetsModalProps> = ({ owner, onClose }) => {
   const [showAddPetForm, setShowAddPetForm] = useState(false);
 
   useEffect(() => {
-    fetchOwnerPets();
-  }, [owner.id]);
+    let isActive = true;
 
-  const fetchOwnerPets = async () => {
-    try {
-      const allPatients = await patientsAPI.getAll();
-      const ownerPets = allPatients.filter(patient => patient.ownerId === owner.id);
-      setPets(ownerPets);
-    } catch (error) {
-      console.error('Failed to fetch owner pets:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchOwnerPets = async () => {
+      try {
+        const allPatients = await patientsAPI.getAll();
+        const ownerPets = allPatients.filter(
+          (patient) => patient.ownerId === owner.id
+        );
+        if (isActive) {
+          setPets(ownerPets);
+        }
+      } catch (error) {
+        console.error('Failed to fetch owner pets:', error);
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchOwnerPets();
+
+    return () => {
+      isActive = false;
+    };
+  }, [owner.id]);
 
   const getSpeciesColor = (species: string) => {
     const colors = {

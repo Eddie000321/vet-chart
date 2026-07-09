@@ -9,7 +9,7 @@ import {
   TrendingUp,
   Receipt
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
 
 interface SidebarProps {
   activeTab: string;
@@ -40,18 +40,21 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange }) => {
   }
 
   return (
-    <aside className="bg-gray-50 border-r border-gray-200 w-64 min-h-screen">
-      <nav className="mt-8 px-4">
-        <ul className="space-y-2">
+    <aside className="w-full flex-shrink-0 border-b border-gray-200 bg-gray-50 md:min-h-screen md:w-64 md:border-b-0 md:border-r">
+      <nav
+        className="overflow-x-auto px-2 py-2 md:mt-8 md:overflow-visible md:px-4 md:py-0"
+        aria-label="Primary navigation"
+      >
+        <ul className="flex w-max gap-2 md:block md:w-auto md:space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             
             return (
-              <li key={item.id}>
+              <li key={item.id} className="flex-shrink-0">
                 <button
                   onClick={() => onTabChange(item.id)}
-                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
+                  className={`flex w-full items-center space-x-2 whitespace-nowrap rounded-lg px-3 py-2 text-left transition-all duration-200 md:space-x-3 md:px-4 md:py-3 ${
                     isActive
                       ? 'bg-teal-100 text-teal-700 shadow-sm border-l-4 border-teal-600'
                       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'

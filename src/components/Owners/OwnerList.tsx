@@ -4,6 +4,7 @@ import { Owner } from '../../types';
 import { ownersAPI } from '../../services/api';
 import OwnerForm from './OwnerForm';
 import OwnerPetsModal from './OwnerPetsModal';
+import { getErrorMessage } from '../../utils/errors';
 
 const OwnerList: React.FC = () => {
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -74,8 +75,8 @@ const OwnerList: React.FC = () => {
     try {
       await ownersAPI.delete(ownerId);
       setOwners(prev => prev.filter(owner => owner.id !== ownerId));
-    } catch (error: any) {
-      alert(error.message || 'Failed to delete owner');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to delete owner'));
     } finally {
       setDeletingId(null);
     }

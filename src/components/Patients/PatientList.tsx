@@ -4,6 +4,7 @@ import { Patient } from '../../types';
 import { patientsAPI } from '../../services/api';
 import PatientForm from './PatientForm';
 import PatientMedicalRecordsModal from './PatientMedicalRecordsModal';
+import { getErrorMessage } from '../../utils/errors';
 
 const PatientList: React.FC = () => {
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -91,14 +92,14 @@ const PatientList: React.FC = () => {
     try {
       await patientsAPI.delete(patientId);
       setPatients(prev => prev.filter(patient => patient.id !== patientId));
-    } catch (error: any) {
-      alert(error.message || 'Failed to delete patient');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to delete patient'));
     } finally {
       setDeletingId(null);
     }
   };
 
-  const getSpeciesIcon = (species: string) => {
+  const getSpeciesIcon = () => {
     return <PawPrint className="w-6 h-6" />;
   };
 
@@ -229,7 +230,7 @@ const PatientList: React.FC = () => {
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center space-x-3 flex-1 min-w-0">
                   <div className={`p-3 rounded-full ${getSpeciesColor(patient.species)}`}>
-                    {getSpeciesIcon(patient.species)}
+                    {getSpeciesIcon()}
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">{patient.name}</h3>

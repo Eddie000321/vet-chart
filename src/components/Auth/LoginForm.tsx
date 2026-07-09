@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Heart, User, Lock } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
 
 const LoginForm: React.FC = () => {
   const { login } = useAuth();

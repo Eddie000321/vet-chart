@@ -1,9 +1,9 @@
 # VetChart 테스트 설계 (KR)
 
-이 문서는 현재 레포 기능을 기준으로 성능·관측성·DB 유지보수 테스트를 설계하고, 실행·판정 기준을 제시합니다. 검증은 사용자가 실행하며, 스크립트/엔드포인트는 레포에 포함되어 있습니다.
+이 문서는 현재 레포 기능을 기준으로 성능·관측성·DB 유지보수 테스트를 설계한 실행 템플릿입니다. 아래 수용 기준은 목표 후보이지 현재 달성 수치가 아닙니다. 로컬 가상 데이터에서만 실행하고, 공유·상용·임상 DB나 외부에 노출된 데모 서버에서 실행하지 마세요.
 
 ## 0) 사전 준비
-- 백엔드(로컬): `cd server && npm install && npm run dev` (포트 3001)
+- 백엔드(로컬): `cd server && npm ci && JWT_SECRET=<strong-local-secret> npm run dev` (포트 3001)
 - 또는 백엔드(Docker): `docker compose up -d server` (호스트 3002)
 - 프론트(선택): 루트 `.env`에 `VITE_API_TARGET`로 백엔드 포트 지정 후 `npm run dev`
 - DB: `docker compose up -d db` (포트 5434)
@@ -58,11 +58,10 @@
 - 타임시리즈: `k6 run -o json=reports/metrics.json ...`
 - 보고서: k6 결과(p95/p99/에러율/RPS), DB RTO/RPO, 풀 튜닝 전후 비교 그래프 첨부
 
-## 5) 수용 기준(샘플)
+## 5) 수용 기준(미검증 목표 샘플)
 - SLO 후보 충족: p95<300ms, error<1% (RW 믹스는 error<2%)
 - DB 프로브 안정: health/scan/write 2xx≥98%, p95<300ms
 - 백업/복구: RTO ≤ X분, RPO ≤ Y분(팀 기준에 맞게 설정)
 
 ---
 부가 자료: `docs/LEARN_KR.md`, `ops/backup-restore.md`, `ops/db-maintenance.md`.
-

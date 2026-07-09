@@ -73,7 +73,7 @@ const QuickActionsConfigModal: React.FC<QuickActionsConfigModalProps> = ({ confi
       owners: true,
       records: true,
       appointments: true,
-      members: true
+      members: false
     });
   };
 

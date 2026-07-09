@@ -2,22 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, UserCheck, Mail, Phone, Calendar, Edit, User } from 'lucide-react';
 import { format } from 'date-fns';
 import MemberEditForm from './MemberEditForm';
-
-interface Member {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  role: 'veterinarian' | 'staff' | 'admin';
-  specialization?: string;
-  licenseNumber?: string;
-  hireDate: string;
-  status: 'active' | 'inactive';
-  employmentType: 'full-time' | 'part-time';
-  isPermanent: boolean;
-  createdAt: string;
-}
+import { Member } from '../../types';
+import { parseDate } from '../../utils/dates';
 
 const MemberList: React.FC = () => {
   const [members, setMembers] = useState<Member[]>([]);
@@ -26,7 +12,6 @@ const MemberList: React.FC = () => {
   const [formerMembers, setFormerMembers] = useState<Member[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [loading, setLoading] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [showEditForm, setShowEditForm] = useState(false);
 
@@ -216,7 +201,7 @@ const MemberList: React.FC = () => {
     // Sample former members
     const sampleFormerMembers: Member[] = [
       {
-        id: '9',
+        id: 'former-9',
         firstName: 'Jennifer',
         lastName: 'Smith',
         email: 'jennifer.smith@former.com',
@@ -225,13 +210,13 @@ const MemberList: React.FC = () => {
         specialization: 'Internal Medicine',
         licenseNumber: 'VET-2018-005',
         hireDate: '2018-05-01',
-        status: 'inactive',
+        status: 'former',
         employmentType: 'full-time',
         isPermanent: true,
         createdAt: '2018-05-01T00:00:00Z'
       },
       {
-        id: '10',
+        id: 'former-10',
         firstName: 'Mark',
         lastName: 'Williams',
         email: 'mark.williams@former.com',
@@ -239,7 +224,7 @@ const MemberList: React.FC = () => {
         role: 'staff',
         specialization: 'Veterinary Technician',
         hireDate: '2019-08-15',
-        status: 'inactive',
+        status: 'former',
         employmentType: 'part-time',
         isPermanent: false,
         createdAt: '2019-08-15T00:00:00Z'
@@ -331,14 +316,6 @@ const MemberList: React.FC = () => {
       : 'bg-orange-100 text-orange-700';
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600"></div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -424,7 +401,7 @@ const MemberList: React.FC = () => {
                 
                 <div className="flex items-center space-x-2 text-sm text-gray-600">
                   <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                  <span>Hired: {format(new Date(member.hireDate), 'MMM dd, yyyy')}</span>
+                  <span>Hired: {format(parseDate(member.hireDate), 'MMM dd, yyyy')}</span>
                 </div>
                 
                 {/* Employment Details */}
@@ -518,7 +495,7 @@ const MemberList: React.FC = () => {
                     
                     <div className="flex items-center space-x-2 text-sm text-gray-600">
                       <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span>Hired: {format(new Date(member.hireDate), 'MMM dd, yyyy')}</span>
+                      <span>Hired: {format(parseDate(member.hireDate), 'MMM dd, yyyy')}</span>
                     </div>
                     
                     <div className="flex items-center justify-between pt-2 border-t border-yellow-200">
@@ -594,7 +571,7 @@ const MemberList: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2 text-sm text-gray-500">
                       <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span>Worked: {format(new Date(member.hireDate), 'MMM yyyy')} - {format(new Date(), 'MMM yyyy')}</span>
+                      <span>Worked: {format(parseDate(member.hireDate), 'MMM yyyy')} - {format(new Date(), 'MMM yyyy')}</span>
                     </div>
                     
                     <div className="flex items-center justify-between pt-2 border-t border-gray-200">

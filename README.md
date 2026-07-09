@@ -16,9 +16,15 @@ VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clea
 
 > Current status
 >
-> - Backend stores clinic data in‑memory for demo. PostgreSQL is used for ops experiments (`/api/db/*`).
-> - Prisma schema exists (`server/prisma/schema.prisma`) but is not wired into runtime yet.
-> - Frontend uses TypeScript; backend is JavaScript (type‑safety end‑to‑end planned).
+> - Backend defaults to in-memory demo data for fast local runs.
+> - `PERSIST=prisma` switches owners, patients, medical records, appointments, and bills to Prisma/PostgreSQL.
+> - Authentication still uses the seeded demo user store; Prisma `User` is modeled and seeded, but runtime login is not fully DB-backed yet.
+> - Frontend uses TypeScript; backend is JavaScript.
+> - This is a portfolio/prototype system, not a production-ready or compliance-ready EMR.
+
+> Demo safety boundary
+>
+> The seeded credentials, permissive CORS, and resettable demo data are for local use only. Do not expose the server or database ports or deploy this repository as a shared backend. Endpoint-level RBAC, login rate limiting, strict CORS, and production secret management are not implemented.
 
 ## 🚀 Features
 
@@ -35,6 +41,9 @@ VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clea
 - Prometheus metrics (`/metrics`) and explicit DB health (`/api/db/health`)
 - Vite dev server with proxy and fast HMR
 - Docker Compose for repeatable local environments
+- Deterministic frontend regression tests for session recovery, role-derived navigation, and persisted quick actions
+
+See [`docs/CASE_STUDY.md`](docs/CASE_STUDY.md) for the problem, engineering decisions, verification evidence, known limits, and learning outcomes.
 
 ## 🛠️ Stack
 
@@ -43,16 +52,16 @@ VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clea
 
 ### Backend
 - Node.js, Express, jsonwebtoken, bcryptjs, morgan, prom-client, pg
-- Prisma schema prepared (not yet used at runtime)
+- Prisma/PostgreSQL mode for clinic workflow entities; demo auth still uses the in-memory user store
 
 ### Infrastructure & Tooling
 - PostgreSQL (Docker)
 - Docker & Docker Compose
-- ESLint, PostCSS, Concurrently
+- ESLint, Vitest, React Testing Library, PostCSS, Concurrently
 
 ## Prerequisites
 
-- Node.js (LTS recommended) and npm or Yarn
+- Node.js 24 LTS and npm
 - Docker Desktop (includes Docker Compose)
 
 ## Installation
@@ -118,6 +127,21 @@ cd ..
   npm run dev                # frontend only (from project root)
   ```
 
+### Verification
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
+npm audit --audit-level=high
+npm --prefix server audit --audit-level=high
+npm --prefix server run prisma:generate
+(cd server && npx prisma validate)
+```
+
+The Node.js 24 workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs these test, static-analysis, build, Prisma, and dependency-audit gates for pushes and pull requests to `master`.
+
 ### Default Login (demo)
 
 - Username: `admin@vetchart.com`
@@ -126,9 +150,10 @@ cd ..
 ### Environment
 
 - `server/.env`
-  - `JWT_SECRET=dev-change-me` (required; server aborts if missing)
+  - `JWT_SECRET=<strong-local-secret>` (required for direct server runs; the server aborts if missing)
   - `DATABASE_URL=postgresql://user:password@localhost:5434/mydb`
   - Optional pool tuning: `PGPOOL_MAX`, `PGPOOL_CONN_TIMEOUT`, `PGPOOL_IDLE`
+- Docker Compose supplies `dev-change-me` only as a local demo fallback. Do not reuse that value or the sample database credentials in a shared or production deployment.
 - Frontend proxy
   - Local Node backend: default proxy `http://localhost:3001`
   - Docker server: set root `.env` → `VITE_API_TARGET=http://localhost:3002`
@@ -147,7 +172,7 @@ cd ..
 - Run with DB mode:
   ```bash
   # local
-  PERSIST=prisma JWT_SECRET=dev-change-me DATABASE_URL=postgresql://user:password@localhost:5434/mydb npm run dev
+  PERSIST=prisma JWT_SECRET=replace-with-a-strong-local-secret DATABASE_URL=postgresql://user:password@localhost:5434/mydb npm run dev
   # or via docker compose (server only)
   PERSIST=prisma docker compose up -d server
   ```
@@ -214,9 +239,12 @@ vet-chart/
 
 ## Limitations & Roadmap
 
-- Backend uses in‑memory storage for clinic data (demo). Prisma/Postgres integration is planned.
-- Some frontend APIs still use mock paths; will consolidate to real endpoints.
-- Add tests (unit/integration), rate limiting, stronger CORS, and CI.
+- Default runtime uses in-memory demo data; use `PERSIST=prisma` for DB-backed clinic entities.
+- Demo auth is JWT-based but still reads seeded in-memory users; migrating login/session lookup to Prisma `User` is a remaining step.
+- Backend role data is carried in JWTs, but endpoint-level RBAC is not complete yet.
+- Prisma delete relations now use `Restrict` for core clinical/financial records, and route-level deletes reject owners/patients that still have dependent records. Soft delete/audit trail is still planned.
+- Bill numbers are currently generated by count-based logic and should be replaced by a DB-backed sequence before production-style concurrency claims.
+- Add PostgreSQL-backed integration tests, rate limiting, stricter CORS, and documented benchmark result captures.
 
 ## Contributing & License
 
@@ -225,7 +253,10 @@ vet-chart/
 
 ## Database Schema Note
 
-- Current runtime: in‑memory store; Prisma schema lives at `server/prisma/schema.prisma` for future DB wiring. ER diagram and image will be updated when integration lands.
+- Default runtime: in-memory store for fast demos.
+- DB-backed runtime: `PERSIST=prisma` uses `server/prisma/schema.prisma` for owners, patients, medical records, appointments, and bills.
+- Retention guard: core owner/patient/medical/billing relations use `Restrict` in the Prisma schema so clinical and financial records are not silently removed by cascade deletes.
+- Known modeling gap: `Bill.medicalRecordIds` is still a string array rather than a join table, so FK-level integrity for bill-to-record links remains future work.
 
 
 ## 🎯 Development Experience & Learning Outcomes
@@ -236,10 +267,10 @@ This project demonstrates proficiency in:
 - **Frontend Architecture**: Component-based design with React hooks and context patterns
 - **Backend API Design**: RESTful endpoints with proper error handling and validation
 - **Database Management**: Schema design, relationships, and query optimization
-- **Authentication Flow**: Secure user sessions with JWT and role-based permissions
+- **Authentication Flow**: JWT-based demo sessions with role data carried for UI and future endpoint policy
 
 ### **Modern Development Practices**
-- **Type Safety**: Comprehensive TypeScript implementation across frontend and backend
+- **Type Safety**: TypeScript frontend contracts plus explicit runtime validation at selected JavaScript API boundaries
 - **Code Quality**: ESLint configuration and consistent code standards
 - **Version Control**: Git workflow with meaningful commit messages
 - **Containerization**: Docker setup for consistent development environments
@@ -251,17 +282,14 @@ This project demonstrates proficiency in:
 - **Performance Optimization**: Implemented lazy loading and optimized bundle splitting
 
 ### **Industry-Relevant Skills**
-- **Healthcare Domain Knowledge**: Understanding of EMR requirements and compliance considerations
+- **Healthcare Domain Knowledge**: Understanding of EMR workflow requirements and data-retention caveats
 - **Scalable Architecture**: Monorepo structure with clear separation between frontend and backend
-- **Production Readiness**: Docker containerization and environment configuration
+- **Operational Practice**: Docker containerization, health checks, metrics, DB probes, backup/restore notes, and load-test scripts
 - **User Experience**: Responsive design with intuitive workflows for healthcare professionals
 
-## 🔗 Links & Contact
+## 🔗 Repository
 
-- **Live Demo**: 
-- **Portfolio**: 
-- **LinkedIn**: 
-- **Email**: 
+- **Source**: [github.com/Eddie000321/vet-chart](https://github.com/Eddie000321/vet-chart)
 
 ---
 

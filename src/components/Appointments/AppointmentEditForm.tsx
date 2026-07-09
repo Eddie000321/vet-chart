@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, ChevronDown, Clock } from 'lucide-react';
+import { X, Search, ChevronDown } from 'lucide-react';
 import { Appointment, Patient } from '../../types';
 import { appointmentsAPI, patientsAPI } from '../../services/api';
-import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessHours } from '../../hooks/useBusinessHours';
+import { getErrorMessage } from '../../utils/errors';
+import { formatDateInput, parseDate } from '../../utils/dates';
 
 interface AppointmentEditFormProps {
   appointment: Appointment;
@@ -13,11 +14,10 @@ interface AppointmentEditFormProps {
 }
 
 const AppointmentEditForm: React.FC<AppointmentEditFormProps> = ({ appointment, onClose, onAppointmentUpdated, onAppointmentDeleted }) => {
-  const { user } = useAuth();
   const { generateTimeSlots } = useBusinessHours();
   const [formData, setFormData] = useState({
     patientId: appointment.patientId,
-    date: appointment.date.split('T')[0],
+    date: formatDateInput(parseDate(appointment.date)),
     time: appointment.time,
     duration: appointment.duration,
     reason: appointment.reason,
@@ -86,8 +86,8 @@ const AppointmentEditForm: React.FC<AppointmentEditFormProps> = ({ appointment, 
       };
       const updatedAppointment = await appointmentsAPI.update(appointment.id, appointmentData);
       onAppointmentUpdated(updatedAppointment);
-    } catch (err: any) {
-      setError(err.message || 'Failed to update appointment');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to update appointment'));
     } finally {
       setLoading(false);
     }
@@ -126,8 +126,8 @@ const AppointmentEditForm: React.FC<AppointmentEditFormProps> = ({ appointment, 
       await appointmentsAPI.delete(appointment.id);
       onAppointmentDeleted?.(appointment.id);
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete appointment');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to delete appointment'));
     } finally {
       setDeleting(false);
     }

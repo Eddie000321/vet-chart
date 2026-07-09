@@ -1,21 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-
-interface Member {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  role: 'veterinarian' | 'staff' | 'veterinarian-admin';
-  specialization?: string;
-  licenseNumber?: string;
-  hireDate: string;
-  status: 'active' | 'inactive';
-  employmentType: 'full-time' | 'part-time';
-  isPermanent: boolean;
-  createdAt: string;
-}
+import { Member } from '../../types';
+import { getErrorMessage } from '../../utils/errors';
 
 interface MemberEditFormProps {
   member: Member;
@@ -74,8 +60,8 @@ const MemberEditForm: React.FC<MemberEditFormProps> = ({ member, onClose, onMemb
       }
       
       onMemberUpdated(updatedMember);
-    } catch (err: any) {
-      setError(err.message || 'Failed to update member');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to update member'));
     } finally {
       setLoading(false);
     }

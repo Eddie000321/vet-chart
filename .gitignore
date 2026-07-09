@@ -7,7 +7,6 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
 dist
 dist-ssr
 *.local
@@ -22,10 +21,36 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env
 .bolt
-summary.md 
-guideline.md 
+summary.md
+guideline.md
 
-ops/backup-restore.md
-ops/db-maintenance.md
+# Codex security baseline
+# Keep local secrets and machine credentials out of Git.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+id_rsa
+id_rsa.*
+id_dsa
+id_dsa.*
+id_ecdsa
+id_ecdsa.*
+id_ed25519
+id_ed25519.*
+Thumbs.db
+node_modules/
+backups/
+*.dump
+.venv/
+venv/
+__pycache__/
+*.pyc
