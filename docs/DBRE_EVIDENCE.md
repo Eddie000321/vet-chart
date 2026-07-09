@@ -1,5 +1,10 @@
 **DBRE 실습 증빙 / DBRE Evidence (KR/EN)**
 
+> 상태 / Status: 재현 템플릿입니다. 현재 리포지토리에는 날짜, 환경, commit SHA, 원본 output을 갖춘 벤치마크 결과가 없습니다. This is a reproducibility template, not a record of achieved performance, RTO, or RPO. Run it only with local synthetic data, never a shared or clinical database.
+>
+> Production hides detailed metrics and DB probe routes by default. These exercises are for local use or a separately protected operator environment, never an unprotected public demo.
+> The GET scan is read-only and returns `404 not_initialized` when the synthetic probe table is absent. Only the explicit POST write probe may initialize that table.
+
 — KR —
 
 **목적(Purpose)**
@@ -38,11 +43,11 @@
 - Indexing: EXPLAIN 전/후 요약(Seq Scan→Index Scan), 실행시간 전/후
 - Backup/Restore: Backup=?, Restore=? → RTO=?, RPO=?
 
-**해석(Interpretation)**
-- 풀 축소 시 큐잉과 타임아웃 증가 → p95/실패율 악화
-- 풀 확대 시 개선되나 일정 구간 이후 체감 한계
-- 정렬 키 인덱스 적용 시 ORDER BY+LIMIT가 인덱스 스캔으로 전환되어 레이턴시 하락
-- 백업/복구 측정으로 RTO/RPO 개념 체화
+**가설/해석 프레임(Hypotheses)**
+- 풀 축소에서 큐잉과 타임아웃이 증가하는지 p95/실패율로 검증
+- 풀 확대의 효과와 체감 한계 구간을 실측값으로 검증
+- 정렬 키 인덱스 적용 전/후 plan과 레이턴시를 같은 dataset에서 비교
+- 백업/복구 측정으로 RTO/RPO 후보를 계산하되 목표 달성으로 미리 표현하지 않음
 
 **한계/다음(Limitations/Next)**
 - 로컬 단일 노드/컨테이너 환경의 한계
@@ -86,13 +91,12 @@
 - Indexing: EXPLAIN before/after summary (Seq Scan→Index Scan), runtime delta
 - Backup/Restore: Backup=?, Restore=? → RTO=?, RPO=?
 
-**Interpretation**
-- Small pool → queuing/timeout ↑ → p95/error worsens
-- Larger pool → improves up to a point, diminishing returns
-- Proper index on sort key enables index scan for ORDER BY+LIMIT → lower latency
-- RTO/RPO quantified via backup/restore
+**Hypotheses / interpretation framework**
+- Test whether a smaller pool increases queuing/timeouts and worsens p95 or error rate.
+- Measure where a larger pool stops producing meaningful improvement.
+- Compare query plans and latency before and after the sort-key index on the same dataset.
+- Calculate candidate RTO/RPO values from a recorded drill; do not present them as achieved targets without the raw result.
 
 **Limitations/Next**
 - Local single-node/container limitations
 - Next: add pgbouncer, 10–15m soak, route/tenant labels on metrics
-

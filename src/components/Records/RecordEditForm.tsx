@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X, Search, ChevronDown } from 'lucide-react';
 import { MedicalRecord, Patient } from '../../types';
 import { recordsAPI, patientsAPI } from '../../services/api';
-import { useAuth } from '../../contexts/AuthContext';
+import { getErrorMessage } from '../../utils/errors';
+import { formatDateInput, parseDate } from '../../utils/dates';
 
 interface RecordEditFormProps {
   record: MedicalRecord;
@@ -11,10 +12,9 @@ interface RecordEditFormProps {
 }
 
 const RecordEditForm: React.FC<RecordEditFormProps> = ({ record, onClose, onRecordUpdated }) => {
-  const { user } = useAuth();
   const [formData, setFormData] = useState({
     patientId: record.patientId,
-    visitDate: record.visitDate.split('T')[0], // Convert to YYYY-MM-DD format
+    visitDate: formatDateInput(parseDate(record.visitDate)),
     recordType: record.recordType || 'treatment' as 'vaccine' | 'surgery' | 'treatment' | 'dental',
     symptoms: record.symptoms,
     diagnosis: record.diagnosis,
@@ -72,8 +72,8 @@ const RecordEditForm: React.FC<RecordEditFormProps> = ({ record, onClose, onReco
       };
       const updatedRecord = await recordsAPI.update(record.id, recordData);
       onRecordUpdated(updatedRecord);
-    } catch (err: any) {
-      setError(err.message || 'Failed to update record');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to update record'));
     } finally {
       setLoading(false);
     }

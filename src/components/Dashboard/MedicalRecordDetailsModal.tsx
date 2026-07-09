@@ -2,6 +2,7 @@ import React from 'react';
 import { X, FileText, Calendar, User, PawPrint, Stethoscope, Pill, ClipboardList, Edit } from 'lucide-react';
 import { MedicalRecord } from '../../types';
 import { format } from 'date-fns';
+import { parseDate } from '../../utils/dates';
 
 interface MedicalRecordDetailsModalProps {
   record: MedicalRecord;
@@ -34,7 +35,7 @@ const MedicalRecordDetailsModal: React.FC<MedicalRecordDetailsModalProps> = ({ r
             <div>
               <h2 className="text-xl font-semibold text-gray-900">Medical Record Details</h2>
               <p className="text-sm text-gray-500">
-                {format(new Date(record.visitDate), 'EEEE, MMMM do, yyyy')}
+                {format(parseDate(record.visitDate), 'EEEE, MMMM do, yyyy')}
               </p>
             </div>
           </div>
@@ -62,7 +63,7 @@ const MedicalRecordDetailsModal: React.FC<MedicalRecordDetailsModalProps> = ({ r
               <div className="flex items-center space-x-2">
                 <Calendar className="w-5 h-5 text-gray-400" />
                 <span className="text-lg font-medium text-gray-900">
-                  {format(new Date(record.visitDate), 'MMM dd, yyyy')}
+                  {format(parseDate(record.visitDate), 'MMM dd, yyyy')}
                 </span>
               </div>
               <div className="flex items-center space-x-2">

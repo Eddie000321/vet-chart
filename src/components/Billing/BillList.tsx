@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Receipt, Calendar, User, PawPrint, Edit, Trash2, Eye, DollarSign, Settings } from 'lucide-react';
+import { Search, Plus, Receipt, Calendar, User, PawPrint, Edit, Trash2, Eye, Settings } from 'lucide-react';
 import { Bill } from '../../types';
 import { billsAPI } from '../../services/api';
 import { format } from 'date-fns';
 import BillForm from './BillForm';
 import BillItemSettingsModal, { ConfigurableBillItem } from './BillItemSettingsModal';
+import BillViewModal from './BillViewModal';
+import { getErrorMessage } from '../../utils/errors';
+import { parseDate } from '../../utils/dates';
 
 const BillList: React.FC = () => {
   const [bills, setBills] = useState<Bill[]>([]);
@@ -58,8 +61,8 @@ const BillList: React.FC = () => {
     try {
       await billsAPI.delete(billId);
       setBills(prev => prev.filter(bill => bill.id !== billId));
-    } catch (error: any) {
-      alert(error.message || 'Failed to delete bill');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to delete bill'));
     } finally {
       setDeletingId(null);
     }
@@ -263,7 +266,7 @@ const BillList: React.FC = () => {
                       </div>
                       <div className="flex items-center space-x-1">
                         <Calendar className="w-4 h-4" />
-                        <span>{format(new Date(bill.billDate), 'MMM dd, yyyy')}</span>
+                        <span>{format(parseDate(bill.billDate), 'MMM dd, yyyy')}</span>
                       </div>
                     </div>
                   </div>
@@ -275,7 +278,7 @@ const BillList: React.FC = () => {
                       {formatCurrency(bill.totalAmount)}
                     </div>
                     <div className="text-sm text-gray-500">
-                      Due: {format(new Date(bill.dueDate), 'MMM dd, yyyy')}
+                      Due: {format(parseDate(bill.dueDate), 'MMM dd, yyyy')}
                     </div>
                   </div>
                   

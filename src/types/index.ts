@@ -108,3 +108,19 @@ export interface Appointment {
   veterinarian: string;
   createdAt: string;
 }
+
+export interface Member {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  role: 'veterinarian' | 'staff' | 'veterinarian-admin';
+  specialization?: string;
+  licenseNumber?: string;
+  hireDate: string;
+  status: 'active' | 'inactive' | 'former';
+  employmentType: 'full-time' | 'part-time';
+  isPermanent: boolean;
+  createdAt: string;
+}

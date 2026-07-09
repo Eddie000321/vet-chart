@@ -1,6 +1,6 @@
 # Database Backup & Restore (PostgreSQL)
 
-This guide documents logical backups and restores for the VetChart database. Tailored for regulated environments (HIPAA/SOC 2).
+This guide documents development-oriented logical backup and restore examples for VetChart. It is not evidence of HIPAA, SOC 2, or production compliance; real clinical deployments require an independently reviewed retention, encryption, access-control, and restore-validation program.
 
 ## Quick Start
 
@@ -22,4 +22,3 @@ This guide documents logical backups and restores for the VetChart database. Tai
 ## Notes
 - Scripts use `DATABASE_URL`. For SSL PG servers, set `PGSSLMODE=require`
 - For large DBs consider physical/base backups + WAL archiving (PITR)
-

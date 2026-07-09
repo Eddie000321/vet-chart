@@ -161,7 +161,8 @@ model Patient {
   updatedAt DateTime @updatedAt
   
   // Relations
-  owner            Owner           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  // Retain clinical history: reject parent deletion while dependents exist.
+  owner            Owner           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   appointments     Appointment[]
   medicalRecords   MedicalRecord[]
 }

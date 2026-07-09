@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Search, ChevronDown } from 'lucide-react';
 import { Patient, Owner } from '../../types';
 import { patientsAPI, ownersAPI } from '../../services/api';
+import { getErrorMessage } from '../../utils/errors';
 
 interface PatientFormProps {
   onClose: () => void;
@@ -35,6 +36,9 @@ const PatientForm: React.FC<PatientFormProps> = ({ onClose, onPatientAdded, onPa
 
   useEffect(() => {
     fetchOwners();
+  }, []);
+
+  useEffect(() => {
     // Set initial selected owner name if editing or pre-selected
     if (editingPatient && owners.length > 0) {
       const owner = owners.find(o => o.id === editingPatient.ownerId);
@@ -77,7 +81,8 @@ const PatientForm: React.FC<PatientFormProps> = ({ onClose, onPatientAdded, onPa
         ...formData,
         age: parseInt(formData.age),
         weight: parseFloat(formData.weight),
-        weightUnit: formData.weightUnit
+        weightUnit: formData.weightUnit,
+        handlingDifficulty: formData.handlingDifficulty || undefined
       };
       
       if (editingPatient) {
@@ -87,8 +92,13 @@ const PatientForm: React.FC<PatientFormProps> = ({ onClose, onPatientAdded, onPa
         const newPatient = await patientsAPI.create(patientData);
         onPatientAdded(newPatient);
       }
-    } catch (err: any) {
-      setError(err.message || `Failed to ${editingPatient ? 'update' : 'add'} patient`);
+    } catch (err: unknown) {
+      setError(
+        getErrorMessage(
+          err,
+          `Failed to ${editingPatient ? 'update' : 'add'} patient`
+        )
+      );
     } finally {
       setLoading(false);
     }

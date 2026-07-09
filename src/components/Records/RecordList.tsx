@@ -5,7 +5,9 @@ import { recordsAPI } from '../../services/api';
 import { format } from 'date-fns';
 import RecordForm from './RecordForm';
 import RecordEditForm from './RecordEditForm';
-import { generateMedicalRecordPDF, downloadPDF, printPDF } from '../../utils/pdfGenerator';
+import { parseDate } from '../../utils/dates';
+
+const loadPdfTools = () => import('../../utils/pdfGenerator');
 
 const RecordList: React.FC = () => {
   const [records, setRecords] = useState<MedicalRecord[]>([]);
@@ -97,6 +99,7 @@ const RecordList: React.FC = () => {
       : `Combined Medical Records (${recordsToPrint.length} records)`;
     
     try {
+      const { generateMedicalRecordPDF, printPDF } = await loadPdfTools();
       const pdf = await generateMedicalRecordPDF(recordsToPrint, title);
       printPDF(pdf);
     } catch (error) {
@@ -113,7 +116,7 @@ const RecordList: React.FC = () => {
 
     const recordsToPrint = filteredRecords.filter(record => selectedRecords.has(record.id));
     const filename = recordsToPrint.length === 1 
-      ? `medical-record-${recordsToPrint[0].patient?.name}-${format(new Date(recordsToPrint[0].visitDate), 'yyyy-MM-dd')}.pdf`
+      ? `medical-record-${recordsToPrint[0].patient?.name}-${format(parseDate(recordsToPrint[0].visitDate), 'yyyy-MM-dd')}.pdf`
       : `combined-medical-records-${format(new Date(), 'yyyy-MM-dd')}.pdf`;
     
     const title = recordsToPrint.length === 1 
@@ -121,6 +124,7 @@ const RecordList: React.FC = () => {
       : `Combined Medical Records (${recordsToPrint.length} records)`;
     
     try {
+      const { downloadPDF, generateMedicalRecordPDF } = await loadPdfTools();
       const pdf = await generateMedicalRecordPDF(recordsToPrint, title);
       downloadPDF(pdf, filename);
     } catch (error) {
@@ -132,6 +136,7 @@ const RecordList: React.FC = () => {
   const handlePrintSingle = async (record: MedicalRecord) => {
     const title = `Medical Record - ${record.patient?.name}`;
     try {
+      const { generateMedicalRecordPDF, printPDF } = await loadPdfTools();
       const pdf = await generateMedicalRecordPDF([record], title);
       printPDF(pdf);
     } catch (error) {
@@ -141,9 +146,10 @@ const RecordList: React.FC = () => {
   };
 
   const handleDownloadSingle = async (record: MedicalRecord) => {
-    const filename = `medical-record-${record.patient?.name}-${format(new Date(record.visitDate), 'yyyy-MM-dd')}.pdf`;
+    const filename = `medical-record-${record.patient?.name}-${format(parseDate(record.visitDate), 'yyyy-MM-dd')}.pdf`;
     const title = `Medical Record - ${record.patient?.name}`;
     try {
+      const { downloadPDF, generateMedicalRecordPDF } = await loadPdfTools();
       const pdf = await generateMedicalRecordPDF([record], title);
       downloadPDF(pdf, filename);
     } catch (error) {
@@ -307,7 +313,7 @@ const RecordList: React.FC = () => {
                     <div className="flex items-center space-x-4 mt-1 text-sm text-gray-600">
                       <div className="flex items-center space-x-1">
                         <Calendar className="w-4 h-4" />
-                        <span>{format(new Date(record.visitDate), 'MMM dd, yyyy')}</span>
+                        <span>{format(parseDate(record.visitDate), 'MMM dd, yyyy')}</span>
                       </div>
                       <div className="flex items-center space-x-1">
                         <User className="w-4 h-4" />

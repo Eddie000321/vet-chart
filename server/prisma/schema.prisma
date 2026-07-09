@@ -52,7 +52,7 @@ model Patient {
   updatedAt          DateTime  @updatedAt
   
   // Relations
-  owner            Owner           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner            Owner           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   appointments     Appointment[]
   medicalRecords   MedicalRecord[]
   bills            Bill[]
@@ -72,7 +72,7 @@ model MedicalRecord {
   updatedAt    DateTime @updatedAt
   
   // Relations
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
 }
 
 model Appointment {
@@ -89,7 +89,7 @@ model Appointment {
   updatedAt    DateTime @updatedAt
   
   // Relations
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
   bills   Bill[]
 }
 
@@ -112,7 +112,7 @@ model Bill {
   updatedAt         DateTime @updatedAt
   
   // Relations
-  owner       Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  owner       Owner        @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
   appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 }

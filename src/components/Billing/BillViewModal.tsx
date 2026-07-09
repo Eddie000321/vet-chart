@@ -1,7 +1,8 @@
 import React from 'react';
-import { X, Receipt, Calendar, User, PawPrint, DollarSign, Edit, Printer, Download } from 'lucide-react';
+import { X, Receipt, Calendar, User, PawPrint, Edit, Printer, Download } from 'lucide-react';
 import { Bill } from '../../types';
 import { format } from 'date-fns';
+import { parseDate } from '../../utils/dates';
 
 interface BillViewModalProps {
   bill: Bill;
@@ -101,10 +102,10 @@ const BillViewModal: React.FC<BillViewModalProps> = ({ bill, onClose, onEdit }) 
                 </span>
                 <div className="text-sm text-gray-600">
                   <Calendar className="w-4 h-4 inline mr-1" />
-                  Bill Date: {format(new Date(bill.billDate), 'MMM dd, yyyy')}
+                  Bill Date: {format(parseDate(bill.billDate), 'MMM dd, yyyy')}
                 </div>
                 <div className="text-sm text-gray-600">
-                  Due: {format(new Date(bill.dueDate), 'MMM dd, yyyy')}
+                  Due: {format(parseDate(bill.dueDate), 'MMM dd, yyyy')}
                 </div>
               </div>
             </div>

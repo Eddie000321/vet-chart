@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, ChevronDown, Clock } from 'lucide-react';
+import { X, Search, ChevronDown } from 'lucide-react';
 import { Appointment, Patient } from '../../types';
 import { appointmentsAPI, patientsAPI } from '../../services/api';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
 import { useBusinessHours } from '../../hooks/useBusinessHours';
+import { getErrorMessage } from '../../utils/errors';
+import { formatDateInput } from '../../utils/dates';
 
 interface AppointmentFormProps {
   onClose: () => void;
@@ -16,12 +18,14 @@ const AppointmentForm: React.FC<AppointmentFormProps> = ({ onClose, onAppointmen
   const { generateTimeSlots } = useBusinessHours();
   const [formData, setFormData] = useState({
     patientId: '',
-    date: initialData?.date || new Date().toISOString().split('T')[0],
+    date: initialData?.date || formatDateInput(new Date()),
     time: initialData?.time || '09:00',
     duration: 30,
     reason: '',
     notes: '',
-    veterinarian: initialData?.veterinarian || `${user?.firstName} ${user?.lastName}` || ''
+    veterinarian:
+      initialData?.veterinarian ||
+      [user?.firstName, user?.lastName].filter(Boolean).join(' ')
   });
   const [patients, setPatients] = useState<Patient[]>([]);
   const [filteredPatients, setFilteredPatients] = useState<Patient[]>([]);
@@ -70,8 +74,8 @@ const AppointmentForm: React.FC<AppointmentFormProps> = ({ onClose, onAppointmen
       };
       const newAppointment = await appointmentsAPI.create(appointmentData);
       onAppointmentAdded(newAppointment);
-    } catch (err: any) {
-      setError(err.message || 'Failed to schedule appointment');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to schedule appointment'));
     } finally {
       setLoading(false);
     }
@@ -178,7 +182,7 @@ const AppointmentForm: React.FC<AppointmentFormProps> = ({ onClose, onAppointmen
                 value={formData.date}
                 onChange={handleChange}
                 required
-                min={new Date().toISOString().split('T')[0]}
+                min={formatDateInput(new Date())}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               />
             </div>

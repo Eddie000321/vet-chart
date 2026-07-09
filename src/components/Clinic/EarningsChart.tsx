@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { TrendingUp, DollarSign } from 'lucide-react';
 
 interface EarningsData {
@@ -11,54 +11,54 @@ interface EarningsChartProps {
   selectedPeriod: 'week' | 'month' | 'year';
 }
 
+const WEEKLY_EARNINGS: EarningsData[] = [
+  { period: 'Mon', earnings: 1820, appointments: 13 },
+  { period: 'Tue', earnings: 1650, appointments: 12 },
+  { period: 'Wed', earnings: 1980, appointments: 14 },
+  { period: 'Thu', earnings: 1770, appointments: 13 },
+  { period: 'Fri', earnings: 2110, appointments: 15 },
+  { period: 'Sat', earnings: 1640, appointments: 12 },
+  { period: 'Sun', earnings: 1480, appointments: 10 }
+];
+
+const MONTHLY_EARNINGS: EarningsData[] = [
+  { period: 'Week 1', earnings: 11200, appointments: 83 },
+  { period: 'Week 2', earnings: 12800, appointments: 95 },
+  { period: 'Week 3', earnings: 10900, appointments: 81 },
+  { period: 'Week 4', earnings: 13300, appointments: 98 }
+];
+
+const YEARLY_EARNINGS: EarningsData[] = [
+  { period: 'Jan', earnings: 45200, appointments: 335 },
+  { period: 'Feb', earnings: 43800, appointments: 324 },
+  { period: 'Mar', earnings: 47100, appointments: 349 },
+  { period: 'Apr', earnings: 46300, appointments: 343 },
+  { period: 'May', earnings: 48100, appointments: 356 },
+  { period: 'Jun', earnings: 49200, appointments: 364 },
+  { period: 'Jul', earnings: 48600, appointments: 360 },
+  { period: 'Aug', earnings: 47200, appointments: 350 },
+  { period: 'Sep', earnings: 50100, appointments: 371 },
+  { period: 'Oct', earnings: 51600, appointments: 382 },
+  { period: 'Nov', earnings: 50200, appointments: 372 },
+  { period: 'Dec', earnings: 51000, appointments: 378 }
+];
+
 const EarningsChart: React.FC<EarningsChartProps> = ({ selectedPeriod }) => {
-  const [earningsData, setEarningsData] = useState<EarningsData[]>([]);
-  const [totalEarnings, setTotalEarnings] = useState(0);
-  const [growthRate, setGrowthRate] = useState(0);
+  const { earningsData, totalEarnings, growthRate } = useMemo(() => {
+    const data = selectedPeriod === 'week'
+      ? WEEKLY_EARNINGS
+      : selectedPeriod === 'month'
+        ? MONTHLY_EARNINGS
+        : YEARLY_EARNINGS;
+    const growth = selectedPeriod === 'week' ? 12.5 : selectedPeriod === 'month' ? 8.3 : 15.7;
+    const total = data.reduce((sum, item) => sum + item.earnings, 0);
 
-  useEffect(() => {
-    generateEarningsData();
+    return {
+      earningsData: data.map((item) => ({ ...item })),
+      totalEarnings: total,
+      growthRate: growth
+    };
   }, [selectedPeriod]);
-
-  const generateEarningsData = () => {
-    let data: EarningsData[] = [];
-    let total = 0;
-
-    if (selectedPeriod === 'week') {
-      // Last 7 days
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      data = days.map((day, index) => {
-        const earnings = Math.floor(Math.random() * 3000) + 1000;
-        const appointments = Math.floor(earnings / 135); // Average appointment value
-        total += earnings;
-        return { period: day, earnings, appointments };
-      });
-      setGrowthRate(12.5);
-    } else if (selectedPeriod === 'month') {
-      // Last 4 weeks
-      data = [
-        { period: 'Week 1', earnings: 11200, appointments: 83 },
-        { period: 'Week 2', earnings: 12800, appointments: 95 },
-        { period: 'Week 3', earnings: 10900, appointments: 81 },
-        { period: 'Week 4', earnings: 13300, appointments: 98 }
-      ];
-      total = data.reduce((sum, item) => sum + item.earnings, 0);
-      setGrowthRate(8.3);
-    } else {
-      // Last 12 months
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      data = months.map((month, index) => {
-        const earnings = Math.floor(Math.random() * 20000) + 35000;
-        const appointments = Math.floor(earnings / 135);
-        total += earnings;
-        return { period: month, earnings, appointments };
-      });
-      setGrowthRate(15.7);
-    }
-
-    setEarningsData(data);
-    setTotalEarnings(total);
-  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -104,8 +104,8 @@ const EarningsChart: React.FC<EarningsChartProps> = ({ selectedPeriod }) => {
       </div>
 
       <div className="space-y-4">
-        {earningsData.map((item, index) => (
-          <div key={index} className="flex items-center space-x-4">
+        {earningsData.map((item) => (
+          <div key={item.period} className="flex items-center space-x-4">
             <div className="w-16 text-sm font-medium text-gray-600">
               {item.period}
             </div>

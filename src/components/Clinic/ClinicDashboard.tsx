@@ -4,14 +4,11 @@ import {
   DollarSign, 
   Users, 
   Calendar, 
-  BarChart3, 
-  PieChart, 
   Activity,
-  Clock,
   Award,
   Target
 } from 'lucide-react';
-import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, subDays, subWeeks, subMonths } from 'date-fns';
+import { format } from 'date-fns';
 import DoctorStatistics from './DoctorStatistics';
 import EarningsChart from './EarningsChart';
 import AppointmentChart from './AppointmentChart';
@@ -209,9 +206,17 @@ const ClinicDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Clinic Management</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-gray-900">Clinic Management</h1>
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              Sample analytics
+            </span>
+          </div>
           <p className="text-gray-600 mt-1">
             {format(new Date(), 'EEEE, MMMM do, yyyy')}
+          </p>
+          <p className="mt-1 text-xs text-gray-500">
+            Deterministic fictional values for portfolio demonstration; not live clinic reporting.
           </p>
         </div>
         

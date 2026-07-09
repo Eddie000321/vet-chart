@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Calendar, 
-  Users, 
   DollarSign, 
   TrendingUp, 
   Clock, 
@@ -13,7 +12,7 @@ import {
   Activity
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth-context';
 
 interface DoctorStats {
   todayAppointments: number;

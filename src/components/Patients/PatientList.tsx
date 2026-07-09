@@ -4,6 +4,7 @@ import { Patient } from '../../types';
 import { patientsAPI } from '../../services/api';
 import PatientForm from './PatientForm';
 import PatientMedicalRecordsModal from './PatientMedicalRecordsModal';
+import { getErrorMessage } from '../../utils/errors';
 
 const PatientList: React.FC = () => {
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -91,14 +92,14 @@ const PatientList: React.FC = () => {
     try {
       await patientsAPI.delete(patientId);
       setPatients(prev => prev.filter(patient => patient.id !== patientId));
-    } catch (error: any) {
-      alert(error.message || 'Failed to delete patient');
+    } catch (error: unknown) {
+      alert(getErrorMessage(error, 'Failed to delete patient'));
     } finally {
       setDeletingId(null);
     }
   };
 
-  const getSpeciesIcon = (species: string) => {
+  const getSpeciesIcon = () => {
     return <PawPrint className="w-6 h-6" />;
   };
 
@@ -168,8 +169,8 @@ const PatientList: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
           <h1 className="text-2xl font-bold text-gray-900">
             {currentView === 'active' ? 'Active' : 'Inactive'} Patients
           </h1>
@@ -198,7 +199,7 @@ const PatientList: React.FC = () => {
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+          className="flex w-full items-center justify-center space-x-2 rounded-lg bg-teal-600 px-4 py-2 text-white transition-colors duration-200 hover:bg-teal-700 sm:w-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add Patient</span>
@@ -229,7 +230,7 @@ const PatientList: React.FC = () => {
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center space-x-3 flex-1 min-w-0">
                   <div className={`p-3 rounded-full ${getSpeciesColor(patient.species)}`}>
-                    {getSpeciesIcon(patient.species)}
+                    {getSpeciesIcon()}
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">{patient.name}</h3>

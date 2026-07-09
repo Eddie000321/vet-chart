@@ -1,15 +1,15 @@
-FROM node:18
+FROM node:24-alpine
 
 WORKDIR /usr/src/app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci
 
 COPY . .
 
-# Generate Prisma client inside the image (needed when PERSIST=prisma)
-RUN npx prisma generate || true
+# Generate Prisma Client during the build and fail if the schema is invalid.
+RUN npm run prisma:generate
 
 EXPOSE 3001
 

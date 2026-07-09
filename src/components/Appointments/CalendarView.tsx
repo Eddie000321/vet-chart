@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Calendar, Clock, User, PawPrint, Edit, Trash2, CheckCircle, XCircle, Filter, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Filter, Plus } from 'lucide-react';
 import { Appointment } from '../../types';
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, addDays, subDays, addWeeks, subWeeks, addMonths, subMonths, startOfMonth, endOfMonth, getDay, setMonth, setYear, getMonth, getYear } from 'date-fns';
 import { useBusinessHours } from '../../hooks/useBusinessHours';
-import { appointmentsAPI } from '../../services/api';
-import { useEffect } from 'react';
+import { parseDate } from '../../utils/dates';
 
 interface CalendarViewProps {
   viewMode: 'day' | 'week' | 'month';
@@ -12,11 +11,6 @@ interface CalendarViewProps {
   currentDate: Date;
   setCurrentDate: (date: Date) => void;
   onAppointmentClick: (appointment: Appointment) => void;
-  onStatusChange: (id: string, status: Appointment['status']) => void;
-  onDeleteAppointment: (id: string) => void;
-  deletingId: string | null;
-  onDayClick?: (date: Date) => void;
-  onAppointmentUpdated?: (appointment: Appointment) => void;
   onAddAppointment?: (defaults: { date: string; time: string; veterinarian: string }) => void;
 }
 
@@ -26,11 +20,6 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   currentDate,
   setCurrentDate,
   onAppointmentClick,
-  onStatusChange,
-  onDeleteAppointment,
-  deletingId,
-  onDayClick,
-  onAppointmentUpdated,
   onAddAppointment
 }) => {
 
@@ -121,7 +110,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 
   const getAppointmentsForDoctorAndTime = (date: Date, doctor: string, time: string) => {
     return filteredAppointments.filter(appointment => 
-      isSameDay(new Date(appointment.date), date) &&
+      isSameDay(parseDate(appointment.date), date) &&
       appointment.veterinarian === doctor &&
       appointment.time === time
     );
@@ -154,7 +143,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 
   const getAppointmentsForDate = (date: Date) => {
     return filteredAppointments.filter(appointment => 
-      isSameDay(new Date(appointment.date), date)
+      isSameDay(parseDate(appointment.date), date)
     ).sort((a, b) => a.time.localeCompare(b.time));
   };
 
@@ -176,7 +165,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     
     const getDoctorAppointmentCount = (doctor: string) => {
       return appointments.filter(appointment => 
-        isSameDay(new Date(appointment.date), currentDate) &&
+        isSameDay(parseDate(appointment.date), currentDate) &&
         appointment.veterinarian === doctor &&
         appointment.status === 'scheduled'
       ).length;

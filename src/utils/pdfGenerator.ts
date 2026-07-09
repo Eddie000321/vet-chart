@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { MedicalRecord } from '../types';
 import { format } from 'date-fns';
+import { parseDate } from './dates';
 
 export const generateMedicalRecordPDF = async (records: MedicalRecord[], title: string = 'Medical Records') => {
   const pdf = new jsPDF('p', 'mm', 'a4');
@@ -69,7 +69,7 @@ export const generateMedicalRecordPDF = async (records: MedicalRecord[], title: 
     yPosition += 8;
     
     pdf.setFont('helvetica', 'normal');
-    pdf.text(`Date: ${format(new Date(record.visitDate), 'MMMM dd, yyyy')}`, margin + 5, yPosition);
+    pdf.text(`Date: ${format(parseDate(record.visitDate), 'MMMM dd, yyyy')}`, margin + 5, yPosition);
     yPosition += 6;
     pdf.text(`Veterinarian: Dr. ${record.veterinarian}`, margin + 5, yPosition);
     yPosition += 6;
