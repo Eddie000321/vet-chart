@@ -161,6 +161,14 @@ The Node.js 24 workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml
   - Local Node backend: default proxy `http://localhost:3001`
   - Docker server: set root `.env` → `VITE_API_TARGET=http://localhost:3002`
 
+### Heroku Source Process Contract
+
+- Root `Procfile`: `web: npm start`
+- Root `start` delegates to `server/start`.
+- `heroku-postbuild` installs the nested server package and generates Prisma Client.
+- This is source-level process wiring only. The live Heroku app is currently in Maintenance Mode (HTTP 503), so config vars, maintenance state, dyno formation, and a successful release remain external deployment HOLD items.
+- Any future shared demo must keep `NODE_ENV=production`, `ALLOW_PUBLIC_MUTATIONS=false`, and `ALLOW_PUBLIC_DIAGNOSTICS=false`.
+
 ### Database-backed Mode (UI wired to Postgres)
 
 - Toggle persistence by environment variable:
@@ -204,6 +212,7 @@ If you enable DB-backed mode:
 - Health: `GET /api/health` (production default returns only `{"status":"ok"}`)
 - Metrics (Prometheus): `GET /metrics` (local by default; production requires `ALLOW_PUBLIC_DIAGNOSTICS=true`)
 - DB health/probes: `GET /api/db/health`, `GET /api/db/test-scan`, `POST /api/db/test-write` (production defaults: GET diagnostics 404, write probe 403)
+- `GET /api/db/test-scan` never creates schema. If `db_probes` is absent it returns `404 not_initialized`; only the explicit POST write probe may initialize that synthetic table.
 
 Local Prometheus tip
 
@@ -244,6 +253,7 @@ vet-chart/
 
 - Default runtime uses in-memory demo data; use `PERSIST=prisma` for DB-backed clinic entities.
 - Production defaults to a read-only API and hidden detailed diagnostics; the explicit mutation/diagnostic override flags are operator escape hatches, not evidence of production authorization.
+- Heroku process discovery is now explicit in source, but the live app remains Maintenance 503 and is not claimed as a working deployment.
 - Demo auth is JWT-based but still reads seeded in-memory users; migrating login/session lookup to Prisma `User` is a remaining step.
 - Backend role data is carried in JWTs, but endpoint-level RBAC is not complete yet.
 - Prisma delete relations use `Restrict` for core clinical/financial records. Both persistence modes reject owner deletion when patients or bills exist and patient deletion when medical records, appointments, or bills exist. Soft delete/audit trail is still planned.

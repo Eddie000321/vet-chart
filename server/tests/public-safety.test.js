@@ -81,6 +81,30 @@ test('production mutations require an explicit true opt-in', () => {
   );
 });
 
+test('production detection trims whitespace and ignores case', () => {
+  const mutationGuard = createPublicMutationGuard({
+    NODE_ENV: '  ProDucTion  ',
+  });
+  const diagnosticsGuard = createDiagnosticsGuard({
+    NODE_ENV: '  PRODUCTION  ',
+  });
+
+  assert.equal(
+    runMiddleware(mutationGuard, {
+      method: 'POST',
+      path: '/api/patients',
+    }).statusCode,
+    403
+  );
+  assert.equal(
+    runMiddleware(diagnosticsGuard, {
+      method: 'GET',
+      path: '/metrics',
+    }).statusCode,
+    404
+  );
+});
+
 test('local and test environments remain writable for development', () => {
   for (const nodeEnv of ['development', 'test', '']) {
     const guard = createPublicMutationGuard({ NODE_ENV: nodeEnv });

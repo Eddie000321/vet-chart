@@ -2080,7 +2080,6 @@ app.post('/api/db/test-write', diagnosticsGuard, authenticateToken, async (req, 
 app.get('/api/db/test-scan', diagnosticsGuard, authenticateToken, async (req, res) => {
   const limit = Math.max(1, Math.min(1000, Number(req.query.limit || 50)));
   try {
-    await ensureProbeTable();
     const start = process.hrtime.bigint();
     // Sort by created_at to align with indexing exercise and EXPLAIN scripts
     const result = await dbPool.query(
@@ -2090,6 +2089,12 @@ app.get('/api/db/test-scan', diagnosticsGuard, authenticateToken, async (req, re
     const durationMs = Number((process.hrtime.bigint() - start) / 1000000n);
     res.json({ status: 'ok', rows: result.rowCount, latencyMs: durationMs });
   } catch (err) {
+    if (err && err.code === '42P01') {
+      return res.status(404).json({
+        status: 'not_initialized',
+        error: 'DB probe table is not initialized',
+      });
+    }
     res.status(500).json({ status: 'error', error: err.message });
   }
 });

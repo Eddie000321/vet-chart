@@ -41,6 +41,7 @@ npm run dev
 - 프론트 proxy는 `VITE_API_TARGET`으로 변경할 수 있습니다.
 - Docker Compose의 `dev-change-me`는 로컬 데모 fallback일 뿐이며 공유 배포에서 사용하지 않습니다.
 - production에서는 `ALLOW_PUBLIC_MUTATIONS`와 `ALLOW_PUBLIC_DIAGNOSTICS`를 기본 unset/false로 유지합니다.
+- 루트 `Procfile`과 npm start/postbuild는 Heroku 실행 소스 계약만 정의합니다. 현재 live 앱은 Maintenance 503이므로 배포 완료로 표현하지 않습니다.
 
 ## 4) 검증 명령
 
@@ -62,6 +63,7 @@ npm --prefix server run prisma:generate
 - Health: `GET /api/health` (production 기본은 최소 상태만 반환)
 - Metrics: `GET /metrics` (production 기본 404)
 - DB health/probe: `GET /api/db/health`, `GET /api/db/test-scan`, `POST /api/db/test-write` (production 기본 404/403)
+- GET scan은 테이블을 만들지 않으며 `db_probes`가 없으면 `404 not_initialized`를 반환합니다. 합성 probe 테이블 초기화는 명시적 POST write 경로만 담당합니다.
 - Backup example: `DATABASE_URL=... ./scripts/db-backup.sh`
 - Restore example: `DATABASE_URL=... ./scripts/db-restore.sh backups/<file>.dump --force`
 - 인덱스/풀 실험: `sql/indexing/`, `k6/scenarios/`, [`DBRE_EVIDENCE.md`](DBRE_EVIDENCE.md)

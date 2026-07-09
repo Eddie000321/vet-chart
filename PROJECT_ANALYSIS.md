@@ -39,6 +39,7 @@
 - 청구: GET/POST /api/bills, GET/PUT/DELETE /api/bills/:id, GET /api/bills/owner/:ownerId, GET /api/bills/patient/:patientId
 - 통계: GET /api/dashboard/stats
 - 공개 실행 경계: production 기본은 read-only, 상세 metrics/DB probe는 별도 명시적 opt-in
+- 배포 소스 계약: 루트 `Procfile`/start/postbuild가 server 설치·Prisma 생성·실행 경로를 명시하지만, live Heroku는 Maintenance 503이므로 실제 배포 성공 주장은 HOLD
 - 데이터 보관: 서버 기동 시 initDB()로 더미 데이터 로드 후 메모리에 저장
 
 ## 실행
@@ -63,7 +64,7 @@
 - server 컨테이너는 Node 24, `npm ci`, Prisma Client fail-closed 생성을 사용
 
 4) 테스트 범위
-- 현재 프론트엔드 23개와 서버 23개, 총 46개 테스트가 있으며 PostgreSQL 실제 실행·브라우저 E2E·PDF 생성 통합 테스트는 추가 필요
+- 현재 프론트엔드 23개와 서버 26개, 총 49개 테스트가 있으며 PostgreSQL 실제 실행·브라우저 E2E·PDF 생성 통합 테스트는 추가 필요
 
 ## 제안 로드맵
 - 백엔드 DB 연동: 스키마와 실제 migration의 FK 정책을 일치시키고 PostgreSQL 통합 테스트 추가

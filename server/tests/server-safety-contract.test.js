@@ -26,6 +26,19 @@ test('database and metrics diagnostics all use the diagnostics guard', () => {
   }
 });
 
+test('GET DB scan never initializes schema while POST write owns initialization', () => {
+  const writeStart = source.indexOf("app.post('/api/db/test-write'");
+  const scanStart = source.indexOf("app.get('/api/db/test-scan'");
+  const serverStart = source.indexOf('// Initialize database and start server');
+  const writeRoute = source.slice(writeStart, scanStart);
+  const scanRoute = source.slice(scanStart, serverStart);
+
+  assert.match(writeRoute, /await ensureProbeTable\(\)/);
+  assert.doesNotMatch(scanRoute, /ensureProbeTable\(/);
+  assert.match(scanRoute, /err\.code === '42P01'/);
+  assert.match(scanRoute, /status: 'not_initialized'/);
+});
+
 test('retained dependency checks are wired into both owner and patient deletes', () => {
   assert.match(
     source,

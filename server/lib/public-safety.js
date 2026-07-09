@@ -4,8 +4,11 @@ const PUBLIC_DEMO_READ_ONLY_CODE = 'PUBLIC_DEMO_READ_ONLY';
 const isExplicitTrue = (value) =>
   String(value || '').trim().toLowerCase() === 'true';
 
+const normalizedNodeEnvironment = (env = process.env) =>
+  String(env.NODE_ENV || '').trim().toLowerCase();
+
 const diagnosticsAreAllowed = (env = process.env) =>
-  String(env.NODE_ENV || '').toLowerCase() !== 'production' ||
+  normalizedNodeEnvironment(env) !== 'production' ||
   isExplicitTrue(env.ALLOW_PUBLIC_DIAGNOSTICS);
 
 const requestPath = (req) => {
@@ -18,7 +21,7 @@ const isSessionBootstrapRequest = (req) =>
   requestPath(req) === '/api/auth/login';
 
 const createPublicMutationGuard = (env = process.env) => {
-  const isProduction = String(env.NODE_ENV || '').toLowerCase() === 'production';
+  const isProduction = normalizedNodeEnvironment(env) === 'production';
   const mutationsAllowed = !isProduction || isExplicitTrue(env.ALLOW_PUBLIC_MUTATIONS);
 
   return (req, res, next) => {
@@ -50,4 +53,5 @@ module.exports = {
   diagnosticsAreAllowed,
   isExplicitTrue,
   isSessionBootstrapRequest,
+  normalizedNodeEnvironment,
 };

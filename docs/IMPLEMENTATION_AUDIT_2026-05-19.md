@@ -26,6 +26,7 @@ Do not describe it as a production-ready, compliance-ready, or fully RBAC-enforc
 - Added matching dependency-conflict guards in both persistence modes for owner and patient deletion, plus in-memory appointment-to-bill `SetNull` behavior.
 - Added a production fail-closed read-only middleware and separate default-hidden diagnostics guard for accidental public demo exposure.
 - Added strict bill array mapping so malformed `medicalRecordIds` and `items` cannot reach Prisma.
+- Added an explicit root Procfile/start/postbuild contract for the nested server package; live Heroku release state remains unverified and currently returns Maintenance 503.
 - Updated README wording to remove the obsolete "Prisma not wired" statement and clarify current DB-backed mode.
 
 ## Remaining Gaps

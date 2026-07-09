@@ -7,6 +7,8 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
+    "start": "npm --prefix server start",
+    "heroku-postbuild": "npm ci --prefix server --include=dev && npm --prefix server run prisma:generate",
     "dev": "vite",
     "dev:backend": "cd server && npm run dev",
     "dev:full": "concurrently \"npm run dev:backend\" \"npm run dev\"",

@@ -3,6 +3,7 @@
 > 상태 / Status: 재현 템플릿입니다. 현재 리포지토리에는 날짜, 환경, commit SHA, 원본 output을 갖춘 벤치마크 결과가 없습니다. This is a reproducibility template, not a record of achieved performance, RTO, or RPO. Run it only with local synthetic data, never a shared or clinical database.
 >
 > Production hides detailed metrics and DB probe routes by default. These exercises are for local use or a separately protected operator environment, never an unprotected public demo.
+> The GET scan is read-only and returns `404 not_initialized` when the synthetic probe table is absent. Only the explicit POST write probe may initialize that table.
 
 — KR —
 
