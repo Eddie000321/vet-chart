@@ -81,6 +81,14 @@ const pickDefined = (input, fields) => {
 const normalizeOptionalRelationId = (value) =>
   value === undefined ? undefined : value || null;
 
+const copyArrayField = (input, field, defaultValue) => {
+  if (!hasOwn(input, field)) return defaultValue;
+  if (!Array.isArray(input[field])) {
+    throw new TypeError(`${field} must be an array`);
+  }
+  return [...input[field]];
+};
+
 const mapMedicalRecordCreateInput = (input = {}) => {
   const data = pickDefined(input, MEDICAL_RECORD_WRITABLE_FIELDS);
   data.recordType = input.recordType || 'treatment';
@@ -101,10 +109,8 @@ const mapBillCreateInput = (input = {}, now = new Date()) => {
   const data = pickDefined(input, BILL_WRITABLE_FIELDS);
 
   data.appointmentId = normalizeOptionalRelationId(input.appointmentId);
-  data.medicalRecordIds = Array.isArray(input.medicalRecordIds)
-    ? [...input.medicalRecordIds]
-    : [];
-  data.items = Array.isArray(input.items) ? [...input.items] : [];
+  data.medicalRecordIds = copyArrayField(input, 'medicalRecordIds', []);
+  data.items = copyArrayField(input, 'items', []);
   data.status = input.status || 'draft';
   data.billDate = hasOwn(input, 'billDate') && input.billDate
     ? toDate(input.billDate, 'billDate')
@@ -121,11 +127,11 @@ const mapBillUpdateInput = (input = {}) => {
   if (hasOwn(input, 'appointmentId')) {
     data.appointmentId = normalizeOptionalRelationId(input.appointmentId);
   }
-  if (hasOwn(input, 'medicalRecordIds') && Array.isArray(input.medicalRecordIds)) {
-    data.medicalRecordIds = [...input.medicalRecordIds];
+  if (hasOwn(input, 'medicalRecordIds')) {
+    data.medicalRecordIds = copyArrayField(input, 'medicalRecordIds');
   }
-  if (hasOwn(input, 'items') && Array.isArray(input.items)) {
-    data.items = [...input.items];
+  if (hasOwn(input, 'items')) {
+    data.items = copyArrayField(input, 'items');
   }
   if (hasOwn(input, 'billDate')) data.billDate = toDate(input.billDate, 'billDate');
   if (hasOwn(input, 'dueDate')) data.dueDate = toDate(input.dueDate, 'dueDate');

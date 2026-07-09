@@ -114,6 +114,26 @@ test('bill update mapping whitelists Prisma fields and normalizes both dates', (
   assert.equal(data.dueDate.toISOString(), '2026-08-08T15:30:00.000Z');
 });
 
+test('bill create and update reject non-array relation and item payloads', () => {
+  assert.throws(
+    () => mapBillCreateInput({
+      ownerId: 'owner-1',
+      patientId: 'patient-1',
+      dueDate: '2026-08-08',
+      medicalRecordIds: 'record-1',
+    }),
+    /medicalRecordIds must be an array/
+  );
+  assert.throws(
+    () => mapBillUpdateInput({ medicalRecordIds: 'record-1' }),
+    /medicalRecordIds must be an array/
+  );
+  assert.throws(
+    () => mapBillUpdateInput({ items: { description: 'Exam' } }),
+    /items must be an array/
+  );
+});
+
 test('date mapping rejects malformed values before they reach Prisma', () => {
   assert.throws(
     () => mapBillUpdateInput({ dueDate: 'not-a-date' }),

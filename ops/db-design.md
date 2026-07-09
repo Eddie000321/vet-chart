@@ -81,7 +81,7 @@ Concurrent requests must not generate duplicate bill numbers.
 
 ## 11) Operations & Security
 - Connection pool tuning via `PGPOOL_MAX`, `PGPOOL_IDLE`, `PGPOOL_CONN_TIMEOUT`.
-- Metrics: `/metrics` exposes Prometheus stats (including DB ping success/failure and latency).
+- Local/operator metrics: `/metrics` exposes Prometheus stats (including DB ping success/failure and latency); production hides it by default.
 - Backup/restore: use scripts in `ops/backup-restore.md`; perform quarterly restore drills to validate RTO/RPO.
 - Security: enforce TLS in transit (`PGSSLMODE=require`), least privilege, and audit sensitive operations.
 

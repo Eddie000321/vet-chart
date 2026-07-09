@@ -169,8 +169,8 @@ const PatientList: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
           <h1 className="text-2xl font-bold text-gray-900">
             {currentView === 'active' ? 'Active' : 'Inactive'} Patients
           </h1>
@@ -199,7 +199,7 @@ const PatientList: React.FC = () => {
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+          className="flex w-full items-center justify-center space-x-2 rounded-lg bg-teal-600 px-4 py-2 text-white transition-colors duration-200 hover:bg-teal-700 sm:w-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add Patient</span>

@@ -5,7 +5,7 @@
 ## 개요
 - 목적: 수의병원 EMR(전자 의무기록) 워크플로우의 풀스택 프로토타입. 프론트엔드(React/TS/Vite/Tailwind) + 백엔드(Node/Express)로 구성되며 데모 인증, UI 역할 표시, 환자·보호자·진료기록·예약·청구 기능을 포함합니다.
 - 현재 상태: 기본 모드는 빠른 데모를 위한 인메모리 저장소이며, `PERSIST=prisma`로 보호자·환자·진료기록·예약·청구 엔티티를 Prisma/PostgreSQL에 저장할 수 있습니다. 인증 사용자는 아직 시드 데모 저장소를 사용합니다.
-- 안전 경계: 공개된 데모 계정과 허용적 CORS는 로컬·재설정 가능한 가상 데이터 전용입니다. endpoint RBAC·login rate limit·strict CORS가 없는 현재 서버/DB를 공유 백엔드로 노출하면 안 됩니다.
+- 안전 경계: `NODE_ENV=production`에서는 로그인과 조회만 허용하고 모든 변경 요청을 기본 403으로 거부하며, 상세 GET 진단 경로는 기본 404로 숨깁니다. 공개 데모에서는 `ALLOW_PUBLIC_MUTATIONS=true`를 설정하면 안 됩니다. 이 경계는 endpoint RBAC을 대체하지 않으며 실제 임상 데이터에 사용할 수 없습니다.
 
 ## 기술 스택
 - 프론트엔드: React 18, TypeScript, Vite, Tailwind CSS, lucide-react, date-fns, jsPDF(진료기록 PDF 생성)
@@ -38,6 +38,7 @@
 - 예약: GET/POST /api/appointments, PUT/DELETE /api/appointments/:id
 - 청구: GET/POST /api/bills, GET/PUT/DELETE /api/bills/:id, GET /api/bills/owner/:ownerId, GET /api/bills/patient/:patientId
 - 통계: GET /api/dashboard/stats
+- 공개 실행 경계: production 기본은 read-only, 상세 metrics/DB probe는 별도 명시적 opt-in
 - 데이터 보관: 서버 기동 시 initDB()로 더미 데이터 로드 후 메모리에 저장
 
 ## 실행
@@ -54,6 +55,7 @@
 2) 보안 및 설정
 - JWT 시크릿은 직접 서버 실행 시 필수이며, Docker Compose의 기본값은 로컬 데모 전용
 - CORS 전역 허용, 레이트리밋/브루트포스 방어 없음
+- production 변경 차단은 공유 데모의 우발적 쓰기를 막지만 endpoint 권한 정책은 아님
 - 로컬 `.env` 파일과 데이터베이스 백업은 Git/Docker build context에서 계속 제외해야 함
 
 3) 의존성/버전/도커 구성
@@ -61,7 +63,7 @@
 - server 컨테이너는 Node 24, `npm ci`, Prisma Client fail-closed 생성을 사용
 
 4) 테스트 범위
-- 현재 프론트엔드 23개와 서버 11개, 총 34개 테스트가 있으며 PostgreSQL 실제 실행·브라우저 E2E·PDF 생성 통합 테스트는 추가 필요
+- 현재 프론트엔드 23개와 서버 23개, 총 46개 테스트가 있으며 PostgreSQL 실제 실행·브라우저 E2E·PDF 생성 통합 테스트는 추가 필요
 
 ## 제안 로드맵
 - 백엔드 DB 연동: 스키마와 실제 migration의 FK 정책을 일치시키고 PostgreSQL 통합 테스트 추가
@@ -72,5 +74,5 @@
 
 ## 다음 액션(옵션)
 - `Restrict` 스키마 변경을 실제 migration으로 생성하고 삭제 보관 규칙 검증
-- endpoint RBAC, login rate limit, strict CORS, DB probe 보호 추가
+- endpoint RBAC, login rate limit, strict CORS, 운영자 전용 진단 인증 추가
 - 청구 DTO/날짜/금액/번호 계약과 PDF 출력 검증

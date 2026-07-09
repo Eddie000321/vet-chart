@@ -21,11 +21,25 @@ const {
   mapPatientCreateInput,
   toDate,
 } = require('./lib/dto');
+const {
+  createDiagnosticsGuard,
+  createPublicMutationGuard,
+  diagnosticsAreAllowed,
+} = require('./lib/public-safety');
+const {
+  DEPENDENCY_CONFLICT_STATUS,
+  detachAppointmentFromBills,
+  getOwnerDeleteConflict,
+  getPatientDeleteConflict,
+} = require('./lib/retention');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const JWT_SECRET = process.env.JWT_SECRET;
 const USE_PRISMA = String(process.env.PERSIST || '').toLowerCase() === 'prisma';
+const publicMutationGuard = createPublicMutationGuard(process.env);
+const diagnosticsGuard = createDiagnosticsGuard(process.env);
+const publicDiagnosticsAllowed = diagnosticsAreAllowed(process.env);
 let prisma = null;
 if (USE_PRISMA) {
   prisma = new PrismaClient();
@@ -38,16 +52,18 @@ if (!JWT_SECRET) {
 
 // Middleware
 app.use(cors());
-app.use(express.json());
 app.use(morgan('combined'));
+app.use(publicMutationGuard);
+app.use(express.json());
 
 // Basic health endpoint
 app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-  });
+  const health = { status: 'ok' };
+  if (publicDiagnosticsAllowed) {
+    health.uptime = process.uptime();
+    health.timestamp = new Date().toISOString();
+  }
+  res.json(health);
 });
 
 // Database health endpoint (PostgreSQL)
@@ -63,7 +79,7 @@ const dbPool = new Pool({
   ssl: process.env.PGSSLMODE === 'require' ? { rejectUnauthorized: false } : undefined,
 });
 
-app.get('/api/db/health', async (req, res) => {
+app.get('/api/db/health', diagnosticsGuard, async (req, res) => {
   const start = process.hrtime.bigint();
   try {
     const result = await dbPool.query('SELECT 1 as ok');
@@ -130,7 +146,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/metrics', async (req, res) => {
+app.get('/metrics', diagnosticsGuard, async (req, res) => {
   try {
     res.set('Content-Type', register.contentType);
     res.end(await register.metrics());
@@ -1252,10 +1268,15 @@ app.delete('/api/owners/:id', authenticateToken, async (req, res) => {
   try {
     const ownerId = req.params.id;
     if (USE_PRISMA) {
-      const patientCount = await prisma.patient.count({ where: { ownerId } });
-      if (patientCount > 0) {
-        return res.status(400).json({ error: 'Cannot delete owner with existing patients' });
-      }
+      const [patientCount, billCount] = await Promise.all([
+        prisma.patient.count({ where: { ownerId } }),
+        prisma.bill.count({ where: { ownerId } }),
+      ]);
+      const conflict = getOwnerDeleteConflict({
+        patients: patientCount,
+        bills: billCount,
+      });
+      if (conflict) return res.status(DEPENDENCY_CONFLICT_STATUS).json(conflict);
       const existing = await prisma.owner.findUnique({ where: { id: ownerId } });
       if (!existing) return res.status(404).json({ error: 'Owner not found' });
       await prisma.owner.delete({ where: { id: ownerId } });
@@ -1265,10 +1286,11 @@ app.delete('/api/owners/:id', authenticateToken, async (req, res) => {
     if (ownerIndex === -1) {
       return res.status(404).json({ error: 'Owner not found' });
     }
-    const hasPatients = db.patients.some(p => p.ownerId === ownerId);
-    if (hasPatients) {
-      return res.status(400).json({ error: 'Cannot delete owner with existing patients' });
-    }
+    const conflict = getOwnerDeleteConflict({
+      patients: db.patients.filter(p => p.ownerId === ownerId).length,
+      bills: db.bills.filter(b => b.ownerId === ownerId).length,
+    });
+    if (conflict) return res.status(DEPENDENCY_CONFLICT_STATUS).json(conflict);
     db.owners.splice(ownerIndex, 1);
     return res.json({ message: 'Owner deleted successfully' });
   } catch (error) {
@@ -1438,10 +1460,17 @@ app.delete('/api/patients/:id', authenticateToken, async (req, res) => {
   try {
     const patientId = req.params.id;
     if (USE_PRISMA) {
-      const recCount = await prisma.medicalRecord.count({ where: { patientId } });
-      if (recCount > 0) {
-        return res.status(400).json({ error: 'Cannot delete patient with existing medical records' });
-      }
+      const [recordCount, appointmentCount, billCount] = await Promise.all([
+        prisma.medicalRecord.count({ where: { patientId } }),
+        prisma.appointment.count({ where: { patientId } }),
+        prisma.bill.count({ where: { patientId } }),
+      ]);
+      const conflict = getPatientDeleteConflict({
+        medicalRecords: recordCount,
+        appointments: appointmentCount,
+        bills: billCount,
+      });
+      if (conflict) return res.status(DEPENDENCY_CONFLICT_STATUS).json(conflict);
       const existing = await prisma.patient.findUnique({ where: { id: patientId } });
       if (!existing) return res.status(404).json({ error: 'Patient not found' });
       await prisma.patient.delete({ where: { id: patientId } });
@@ -1451,10 +1480,12 @@ app.delete('/api/patients/:id', authenticateToken, async (req, res) => {
     if (patientIndex === -1) {
       return res.status(404).json({ error: 'Patient not found' });
     }
-    const hasRecords = db.medical_records.some(r => r.patientId === patientId);
-    if (hasRecords) {
-      return res.status(400).json({ error: 'Cannot delete patient with existing medical records' });
-    }
+    const conflict = getPatientDeleteConflict({
+      medicalRecords: db.medical_records.filter(r => r.patientId === patientId).length,
+      appointments: db.appointments.filter(a => a.patientId === patientId).length,
+      bills: db.bills.filter(b => b.patientId === patientId).length,
+    });
+    if (conflict) return res.status(DEPENDENCY_CONFLICT_STATUS).json(conflict);
     db.patients.splice(patientIndex, 1);
     return res.json({ message: 'Patient deleted successfully' });
   } catch (error) {
@@ -1799,6 +1830,7 @@ app.delete('/api/appointments/:id', authenticateToken, async (req, res) => {
     if (appointmentIndex === -1) {
       return res.status(404).json({ error: 'Appointment not found' });
     }
+    detachAppointmentFromBills(db.bills, appointmentId);
     db.appointments.splice(appointmentIndex, 1);
     return res.json({ message: 'Appointment deleted successfully' });
   } catch (error) {
@@ -1869,8 +1901,11 @@ app.post('/api/bills', authenticateToken, async (req, res) => {
     const populatedBill = { ...newBill, owner, patient, appointment, medicalRecords };
     return res.status(201).json(populatedBill);
   } catch (error) {
+    if (error instanceof TypeError) {
+      return res.status(400).json({ code: 'INVALID_REQUEST', error: error.message });
+    }
     console.error('Error creating bill:', error);
-    res.status(500).json({ message: 'Failed to create bill' });
+    return res.status(500).json({ message: 'Failed to create bill' });
   }
 });
 
@@ -1934,8 +1969,11 @@ app.put('/api/bills/:id', authenticateToken, async (req, res) => {
     const populatedBill = { ...updatedBill, owner, patient, appointment, medicalRecords };
     return res.json(populatedBill);
   } catch (error) {
+    if (error instanceof TypeError) {
+      return res.status(400).json({ code: 'INVALID_REQUEST', error: error.message });
+    }
     console.error('Error updating bill:', error);
-    res.status(500).json({ message: 'Failed to update bill' });
+    return res.status(500).json({ message: 'Failed to update bill' });
   }
 });
 
@@ -2022,7 +2060,7 @@ async function ensureProbeTable() {
   probeTableReady = true;
 }
 
-app.post('/api/db/test-write', authenticateToken, async (req, res) => {
+app.post('/api/db/test-write', diagnosticsGuard, authenticateToken, async (req, res) => {
   const count = Math.max(1, Math.min(1000, Number((req.query.count || (req.body && req.body.count)) || 1)));
   const payloadSize = Math.max(0, Math.min(100000, Number((req.query.payloadSize || (req.body && req.body.payloadSize)) || 0)));
   const payload = payloadSize > 0 ? { data: 'x'.repeat(payloadSize) } : { ok: true };
@@ -2039,7 +2077,7 @@ app.post('/api/db/test-write', authenticateToken, async (req, res) => {
   }
 });
 
-app.get('/api/db/test-scan', authenticateToken, async (req, res) => {
+app.get('/api/db/test-scan', diagnosticsGuard, authenticateToken, async (req, res) => {
   const limit = Math.max(1, Math.min(1000, Number(req.query.limit || 50)));
   try {
     await ensureProbeTable();

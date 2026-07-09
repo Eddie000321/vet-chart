@@ -12,6 +12,8 @@
 - Health: `GET /api/health` → 200 + uptime/timestamp
 - Metrics: `GET /metrics` → Prometheus 포맷, `http_request_duration_seconds{method,code}` 노출
 - DB Health: `GET /api/db/health` → 200 + `latencyMs`; 실패 시 503
+
+위 상세 관측성 검증은 로컬/테스트 환경 기준입니다. `NODE_ENV=production` 기본값에서는 health가 최소 상태만 반환하고 metrics/DB diagnostics는 404이며, 변경 API는 로그인 후에도 403입니다.
 - Prometheus 추가 지표: `db_ping_duration_ms`, `db_ping_success_total`, `db_ping_failure_total`
 
 ## 2) k6 성능 테스트

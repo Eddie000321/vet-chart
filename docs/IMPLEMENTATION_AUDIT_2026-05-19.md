@@ -23,6 +23,9 @@ Do not describe it as a production-ready, compliance-ready, or fully RBAC-enforc
 - Added Node test coverage for the validation rules.
 - Added route-level status validation for patient updates, appointment create/update/status changes, and bill create/update flows.
 - Changed Prisma delete relations from cascade to restrict for core owner, patient, medical-record, appointment, and bill relationships so record retention is safer by default.
+- Added matching dependency-conflict guards in both persistence modes for owner and patient deletion, plus in-memory appointment-to-bill `SetNull` behavior.
+- Added a production fail-closed read-only middleware and separate default-hidden diagnostics guard for accidental public demo exposure.
+- Added strict bill array mapping so malformed `medicalRecordIds` and `items` cannot reach Prisma.
 - Updated README wording to remove the obsolete "Prisma not wired" statement and clarify current DB-backed mode.
 
 ## Remaining Gaps

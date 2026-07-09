@@ -10,14 +10,14 @@
 - 인증: JWT Bearer 데모 세션. 현재 역할 표시는 UI guard이며 endpoint 단위 RBAC을 대체하지 않습니다.
 - 데이터: 기본은 재시작 시 초기화되는 인메모리 데모입니다. `PERSIST=prisma`는 보호자·환자·진료기록·예약·청구 엔티티를 Prisma/PostgreSQL에 저장하지만 인증 사용자는 아직 시드 데모 저장소를 사용합니다.
 
-> 안전 경계: 공개 데모 계정, permissive CORS, 샘플 DB 자격증명은 로컬·재설정 가능한 가상 데이터 전용입니다. Endpoint RBAC·login rate limit·strict CORS가 없는 현재 서버/DB를 공유 백엔드로 노출하면 안 됩니다.
+> 안전 경계: `NODE_ENV=production`에서는 로그인/조회만 허용하고 변경 메서드는 기본 403, 상세 GET 진단 경로는 기본 404입니다. 공유 데모에서 `ALLOW_PUBLIC_MUTATIONS=true`를 사용하지 마세요. 이 차단은 endpoint RBAC이 아니며 실제 임상 데이터 사용을 허용하지 않습니다.
 
 ## 2) 구현된 엔지니어링 범위
 
-- 관측성: `GET /api/health`, `GET /metrics`, request logging, PostgreSQL health/probe 경로.
+- 관측성: 최소 `GET /api/health`, 로컬/명시적 운영자 opt-in 전용 `GET /metrics`와 PostgreSQL health/probe 경로.
 - 프론트엔드: 세션 복구, 역할 메뉴, 저장 설정, 핵심 UI 회귀 테스트.
-- 서버: workflow status validation, 요청 필드 mapping, 날짜 정규화, retention migration 계약 테스트.
-- 데이터 보존: 핵심 임상/재무 관계의 `Restrict` 설계와 삭제 guard. Soft delete/audit trail은 아직 한계입니다.
+- 서버: production read-only/diagnostics guard, workflow status validation, 요청 필드 mapping, 날짜 정규화, retention migration 계약 테스트.
+- 데이터 보존: 보호자는 환자/청구서, 환자는 진료기록/예약/청구서가 남아 있으면 두 저장 모드 모두 409로 삭제를 거부합니다. Soft delete/audit trail은 아직 한계입니다.
 - 재현성: Node 24 GitHub Actions에서 test, lint, typecheck, build, Prisma generate/validate, dependency audit를 실행합니다.
 - 컨테이너: Node 24 Alpine, `npm ci`, Prisma Client fail-closed 생성, `.dockerignore`의 시크릿/백업 제외.
 
@@ -40,6 +40,7 @@ npm run dev
 - 로컬 Node 서버는 기본 `3001`, Docker Compose의 서버는 host `3002` → container `3001`을 사용합니다.
 - 프론트 proxy는 `VITE_API_TARGET`으로 변경할 수 있습니다.
 - Docker Compose의 `dev-change-me`는 로컬 데모 fallback일 뿐이며 공유 배포에서 사용하지 않습니다.
+- production에서는 `ALLOW_PUBLIC_MUTATIONS`와 `ALLOW_PUBLIC_DIAGNOSTICS`를 기본 unset/false로 유지합니다.
 
 ## 4) 검증 명령
 
@@ -58,9 +59,9 @@ npm --prefix server run prisma:generate
 
 ## 5) 관측성과 DB 학습 도구
 
-- Health: `GET /api/health`
-- Metrics: `GET /metrics`
-- DB health: `GET /api/db/health`
+- Health: `GET /api/health` (production 기본은 최소 상태만 반환)
+- Metrics: `GET /metrics` (production 기본 404)
+- DB health/probe: `GET /api/db/health`, `GET /api/db/test-scan`, `POST /api/db/test-write` (production 기본 404/403)
 - Backup example: `DATABASE_URL=... ./scripts/db-backup.sh`
 - Restore example: `DATABASE_URL=... ./scripts/db-restore.sh backups/<file>.dump --force`
 - 인덱스/풀 실험: `sql/indexing/`, `k6/scenarios/`, [`DBRE_EVIDENCE.md`](DBRE_EVIDENCE.md)
@@ -79,7 +80,7 @@ npm --prefix server run prisma:generate
 코드와 재현 가능한 검증으로 보여줄 수 있는 내용:
 
 - React/TypeScript UI, Express API, Prisma opt-in persistence, health/metrics, 백업/복구 예제
-- 세션/역할 UI/저장 설정/요청 mapping/retention 계약 테스트
+- 세션/역할 UI/저장 설정/요청 mapping/production read-only/retention 계약 테스트
 - Node 24 CI 정의와 재현 명령
 
 현재 증거로 주장하지 말아야 할 내용:
@@ -91,7 +92,7 @@ npm --prefix server run prisma:generate
 ## 8) 다음 검증 순서
 
 1. Prisma schema와 실제 migration의 FK 정책을 일치시키고 PostgreSQL 통합 테스트를 추가합니다.
-2. Endpoint RBAC, login rate limit, strict CORS, DB probe 보호를 구현합니다.
+2. Endpoint RBAC, login rate limit, strict CORS, 운영자 전용 진단 인증을 구현합니다.
 3. 청구 금액/번호 무결성, soft delete/audit trail, PDF 출력을 검증합니다.
 4. 실행 환경과 원본 output을 포함한 성능/복구 결과만 증거로 추가합니다.
 
