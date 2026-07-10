@@ -1,18 +1,50 @@
-# 🏥 VetChart EMR System
+# VetChart
 
-> A full‑stack Electronic Medical Records (EMR) system for veterinary clinics
+**A full-stack veterinary EMR prototype with a React interface, Express API,
+optional Prisma/PostgreSQL persistence, and an explicit read-only public-demo
+boundary.**
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![CI](https://github.com/Eddie000321/vet-chart/actions/workflows/ci.yml/badge.svg)](https://github.com/Eddie000321/vet-chart/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-49_passing-587812)
+![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-087EA4?logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
 
-## Overview
+VetChart demonstrates appointments, owner and patient management, medical
+records, billing, and role-aware UI flows. It also includes health checks,
+Prometheus metrics, backup/restore helpers, performance probes, and a guarded
+shared-demo operating mode.
+
+## Demo
+
+The video below uses fictional, resettable demo data.
 
 https://github.com/user-attachments/assets/47b17f21-94da-4dab-8e8c-6eb4d71cba43
 
-VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clean UI/UX, a simple Express API, and operational practices (health checks, metrics, backup/restore, performance probes).
+## At a glance
+
+| Area | Current state |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, role-aware workflows |
+| Backend | Express REST API with JWT demo sessions and request logging |
+| Persistence | In-memory by default; Prisma/PostgreSQL for clinic workflow entities |
+| Verification | 23 frontend and 26 server tests, plus lint, typecheck, build, and dependency audits |
+| Operations | Health, metrics, backup/restore, and k6 performance probes |
+| Shared demo | Fail-closed read-only mutations when `NODE_ENV=production` |
+| Boundary | Portfolio prototype; not production- or compliance-ready |
+
+## Runtime shape
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript] --> API[Express API]
+    API --> Memory[In-memory demo store]
+    API -->|PERSIST=prisma| Prisma[Prisma]
+    Prisma --> PostgreSQL[(PostgreSQL)]
+    API --> Metrics[Health + Prometheus metrics]
+    Guard[Production demo guard] --> API
+```
 
 > Current status
 >
