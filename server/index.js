@@ -21,6 +21,8 @@ const {
   mapPatientCreateInput,
   toDate,
 } = require('./lib/dto');
+const { requireWriteAccess } = require('./lib/authorization');
+const { createBillNumberCounter, nextStoredBillNumber } = require('./lib/bill-numbers');
 const {
   createDiagnosticsGuard,
   createPublicMutationGuard,
@@ -40,6 +42,11 @@ const USE_PRISMA = String(process.env.PERSIST || '').toLowerCase() === 'prisma';
 const publicMutationGuard = createPublicMutationGuard(process.env);
 const diagnosticsGuard = createDiagnosticsGuard(process.env);
 const publicDiagnosticsAllowed = diagnosticsAreAllowed(process.env);
+const changeClinicData = requireWriteAccess('clinicOperations');
+const changeMedicalRecords = requireWriteAccess('medicalRecords');
+const deletePermanently = requireWriteAccess('permanentDeletion');
+const runWriteProbe = requireWriteAccess('diagnostics');
+const nextMemoryBillNumber = createBillNumberCounter();
 let prisma = null;
 if (USE_PRISMA) {
   prisma = new PrismaClient();
@@ -1221,7 +1228,7 @@ app.get('/api/owners', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/owners', authenticateToken, async (req, res) => {
+app.post('/api/owners', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const { firstName, lastName, email, phone, address, notes } = req.body;
     if (USE_PRISMA) {
@@ -1264,7 +1271,7 @@ app.get('/api/owners/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.delete('/api/owners/:id', authenticateToken, async (req, res) => {
+app.delete('/api/owners/:id', authenticateToken, deletePermanently, async (req, res) => {
   try {
     const ownerId = req.params.id;
     if (USE_PRISMA) {
@@ -1298,7 +1305,7 @@ app.delete('/api/owners/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/api/owners/:id', authenticateToken, async (req, res) => {
+app.put('/api/owners/:id', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const ownerId = req.params.id;
     const { firstName, lastName, email, phone, address, notes } = req.body;
@@ -1351,7 +1358,7 @@ app.get('/api/patients', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/patients', authenticateToken, async (req, res) => {
+app.post('/api/patients', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const patientData = mapPatientCreateInput(req.body);
     const statusError = validatePatientStatus(patientData.status);
@@ -1401,7 +1408,7 @@ app.get('/api/patients/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/api/patients/:id', authenticateToken, async (req, res) => {
+app.put('/api/patients/:id', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const patientId = req.params.id;
     const { name, species, breed, age, gender, weight, ownerId, weightUnit, status, assignedDoctor, handlingDifficulty } = req.body;
@@ -1456,7 +1463,7 @@ app.put('/api/patients/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.delete('/api/patients/:id', authenticateToken, async (req, res) => {
+app.delete('/api/patients/:id', authenticateToken, deletePermanently, async (req, res) => {
   try {
     const patientId = req.params.id;
     if (USE_PRISMA) {
@@ -1515,7 +1522,7 @@ app.get('/api/records', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/records', authenticateToken, async (req, res) => {
+app.post('/api/records', authenticateToken, changeMedicalRecords, async (req, res) => {
   try {
     const recordData = mapMedicalRecordCreateInput(req.body);
     if (USE_PRISMA) {
@@ -1562,7 +1569,7 @@ app.get('/api/records/patient/:patientId', authenticateToken, async (req, res) =
   }
 });
 
-app.put('/api/records/:id', authenticateToken, async (req, res) => {
+app.put('/api/records/:id', authenticateToken, changeMedicalRecords, async (req, res) => {
   try {
     const recordId = req.params.id;
     const recordData = mapMedicalRecordUpdateInput(req.body);
@@ -1664,7 +1671,7 @@ app.get('/api/appointments', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/appointments', authenticateToken, async (req, res) => {
+app.post('/api/appointments', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const { patientId, date, time, duration, reason, notes, veterinarian, status } = req.body;
     const statusError = validateAppointmentStatus(status);
@@ -1719,7 +1726,7 @@ app.post('/api/appointments', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/api/appointments/:id', authenticateToken, async (req, res) => {
+app.put('/api/appointments/:id', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const appointmentId = req.params.id;
     const { patientId, date, time, duration, reason, notes, veterinarian, status } = req.body;
@@ -1772,7 +1779,7 @@ app.put('/api/appointments/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.patch('/api/appointments/:id/status', authenticateToken, async (req, res) => {
+app.patch('/api/appointments/:id/status', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const appointmentId = req.params.id;
     const { status } = req.body;
@@ -1817,7 +1824,7 @@ app.patch('/api/appointments/:id/status', authenticateToken, async (req, res) =>
   }
 });
 
-app.delete('/api/appointments/:id', authenticateToken, async (req, res) => {
+app.delete('/api/appointments/:id', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const appointmentId = req.params.id;
     if (USE_PRISMA) {
@@ -1863,7 +1870,7 @@ app.get('/api/bills', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/bills', authenticateToken, async (req, res) => {
+app.post('/api/bills', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const statusError = validateBillStatus(req.body?.status || 'draft');
     if (statusError) {
@@ -1871,8 +1878,7 @@ app.post('/api/bills', authenticateToken, async (req, res) => {
     }
     const billData = mapBillCreateInput(req.body);
     if (USE_PRISMA) {
-      const billCount = await prisma.bill.count();
-      const billNumber = `BILL-${String(billCount + 1).padStart(6, '0')}`;
+      const billNumber = await nextStoredBillNumber(prisma);
       const created = await prisma.bill.create({
         data: {
           billNumber,
@@ -1882,9 +1888,7 @@ app.post('/api/bills', authenticateToken, async (req, res) => {
       });
       return res.status(201).json(created);
     }
-    // Generate bill number
-    const billCount = db.bills.length;
-    const billNumber = `BILL-${String(billCount + 1).padStart(6, '0')}`;
+    const billNumber = nextMemoryBillNumber();
     const timestamp = new Date().toISOString();
     const newBill = {
       id: uuidv4(),
@@ -1936,7 +1940,7 @@ app.get('/api/bills/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/api/bills/:id', authenticateToken, async (req, res) => {
+app.put('/api/bills/:id', authenticateToken, changeClinicData, async (req, res) => {
   try {
     const { id } = req.params;
     const statusError = validateBillStatus(req.body?.status);
@@ -1977,7 +1981,7 @@ app.put('/api/bills/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.delete('/api/bills/:id', authenticateToken, async (req, res) => {
+app.delete('/api/bills/:id', authenticateToken, deletePermanently, async (req, res) => {
   try {
     const { id } = req.params;
     if (USE_PRISMA) {
@@ -2060,7 +2064,7 @@ async function ensureProbeTable() {
   probeTableReady = true;
 }
 
-app.post('/api/db/test-write', diagnosticsGuard, authenticateToken, async (req, res) => {
+app.post('/api/db/test-write', diagnosticsGuard, authenticateToken, runWriteProbe, async (req, res) => {
   const count = Math.max(1, Math.min(1000, Number((req.query.count || (req.body && req.body.count)) || 1)));
   const payloadSize = Math.max(0, Math.min(100000, Number((req.query.payloadSize || (req.body && req.body.payloadSize)) || 0)));
   const payload = payloadSize > 0 ? { data: 'x'.repeat(payloadSize) } : { ok: true };
@@ -2101,8 +2105,8 @@ app.get('/api/db/test-scan', diagnosticsGuard, authenticateToken, async (req, re
 
 // Initialize database and start server
 initDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`VetChart EMR Server running on port ${PORT}`);
+  const server = app.listen(PORT, () => {
+    console.log(`VetChart EMR Server running on port ${server.address().port}`);
   });
 }).catch(error => {
   console.error('Failed to initialize database:', error);

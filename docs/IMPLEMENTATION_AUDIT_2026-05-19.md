@@ -32,8 +32,8 @@ Do not describe it as a production-ready, compliance-ready, or fully RBAC-enforc
 ## Remaining Gaps
 
 - Login and `/api/auth/me` still use in-memory users rather than Prisma `User`.
-- Endpoint-level RBAC is not complete.
+- Endpoint-level RBAC is not complete. (Closed 2026-12-24: every write route checks a role policy.)
 - `Bill.medicalRecordIds` should become a join table for FK integrity.
-- Bill number generation should move from count-based logic to a DB-backed sequence.
+- Bill number generation should move from count-based logic to a DB-backed sequence. (Closed 2026-12-24.)
 - Soft delete and audit trail are still planned.
 - k6/DBRE benchmark result values should be recorded only after actual runs.

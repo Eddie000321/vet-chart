@@ -7,7 +7,7 @@
 ## 1) 현재 범위
 
 - 목적: 수의병원 EMR 워크플로우의 풀스택 포트폴리오 프로토타입. 프론트엔드는 React/TypeScript/Vite, 백엔드는 Node.js/Express JavaScript로 구성됩니다.
-- 인증: JWT Bearer 데모 세션. 현재 역할 표시는 UI guard이며 endpoint 단위 RBAC을 대체하지 않습니다.
+- 인증: JWT Bearer 데모 세션. 쓰기 API는 모두 토큰의 역할을 확인합니다(`server/lib/authorization.js`). 진료 기록은 수의사만 쓰고, 보호자·환자·청구서는 관리자만 삭제합니다. 조회는 역할로 나누지 않습니다.
 - 데이터: 기본은 재시작 시 초기화되는 인메모리 데모입니다. `PERSIST=prisma`는 보호자·환자·진료기록·예약·청구 엔티티를 Prisma/PostgreSQL에 저장하지만 인증 사용자는 아직 시드 데모 저장소를 사용합니다.
 
 > 안전 경계: `NODE_ENV=production`에서는 로그인/조회만 허용하고 변경 메서드는 기본 403, 상세 GET 진단 경로는 기본 404입니다. 공유 데모에서 `ALLOW_PUBLIC_MUTATIONS=true`를 사용하지 마세요. 이 차단은 endpoint RBAC이 아니며 실제 임상 데이터 사용을 허용하지 않습니다.
@@ -94,8 +94,8 @@ npm --prefix server run prisma:generate
 ## 8) 다음 검증 순서
 
 1. Prisma schema와 실제 migration의 FK 정책을 일치시키고 PostgreSQL 통합 테스트를 추가합니다.
-2. Endpoint RBAC, login rate limit, strict CORS, 운영자 전용 진단 인증을 구현합니다.
-3. 청구 금액/번호 무결성, soft delete/audit trail, PDF 출력을 검증합니다.
+2. Login rate limit, strict CORS, 운영자 전용 진단 인증을 구현합니다.
+3. 청구 금액 무결성, soft delete/audit trail, PDF 출력을 검증합니다.
 4. 실행 환경과 원본 output을 포함한 성능/복구 결과만 증거로 추가합니다.
 
 이 문서는 학습용 요약입니다. 검증된 현재 범위와 한계는 [`CASE_STUDY.md`](CASE_STUDY.md), 구조 요약은 루트의 [`PROJECT_ANALYSIS.md`](../PROJECT_ANALYSIS.md)를 참고하세요.

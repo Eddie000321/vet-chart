@@ -6,10 +6,14 @@ import { format } from 'date-fns';
 import RecordForm from './RecordForm';
 import RecordEditForm from './RecordEditForm';
 import { parseDate } from '../../utils/dates';
+import { useAuth } from '../../contexts/auth-context';
+import { canChangeMedicalRecords } from '../../utils/permissions';
 
 const loadPdfTools = () => import('../../utils/pdfGenerator');
 
 const RecordList: React.FC = () => {
+  const { user } = useAuth();
+  const canChangeRecords = canChangeMedicalRecords(user);
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [filteredRecords, setFilteredRecords] = useState<MedicalRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -231,13 +235,15 @@ const RecordList: React.FC = () => {
             <span>{isSelectionMode ? 'Cancel Selection' : 'Select Records'}</span>
           </button>
           
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Record</span>
-          </button>
+          {canChangeRecords && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Record</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -340,13 +346,15 @@ const RecordList: React.FC = () => {
                     <Download className="w-4 h-4" />
                   </button>
                   
-                  <button
-                    onClick={() => handleEditRecord(record)}
-                    className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
-                    title="Edit record"
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
+                  {canChangeRecords && (
+                    <button
+                      onClick={() => handleEditRecord(record)}
+                      className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                      title="Edit record"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -393,7 +401,11 @@ const RecordList: React.FC = () => {
           <FileText className="mx-auto h-12 w-12 text-gray-400" />
           <h3 className="mt-2 text-sm font-medium text-gray-900">No medical records found</h3>
           <p className="mt-1 text-sm text-gray-500">
-            {searchTerm ? 'Try adjusting your search terms.' : 'Get started by adding a medical record.'}
+            {searchTerm
+              ? 'Try adjusting your search terms.'
+              : canChangeRecords
+                ? 'Get started by adding a medical record.'
+                : 'Veterinarians add records here after a visit.'}
           </p>
         </div>
       )}

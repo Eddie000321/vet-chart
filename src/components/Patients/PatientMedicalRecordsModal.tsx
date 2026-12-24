@@ -5,6 +5,8 @@ import { recordsAPI } from '../../services/api';
 import { format } from 'date-fns';
 import RecordForm from '../Records/RecordForm';
 import { parseDate } from '../../utils/dates';
+import { useAuth } from '../../contexts/auth-context';
+import { canChangeMedicalRecords } from '../../utils/permissions';
 
 interface PatientMedicalRecordsModalProps {
   patient: Patient;
@@ -12,6 +14,7 @@ interface PatientMedicalRecordsModalProps {
 }
 
 const PatientMedicalRecordsModal: React.FC<PatientMedicalRecordsModalProps> = ({ patient, onClose }) => {
+  const { user } = useAuth();
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddRecordForm, setShowAddRecordForm] = useState(false);
@@ -76,13 +79,15 @@ const PatientMedicalRecordsModal: React.FC<PatientMedicalRecordsModalProps> = ({
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setShowAddRecordForm(true)}
-              className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg transition-colors duration-200 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Record</span>
-            </button>
+            {canChangeMedicalRecords(user) && (
+              <button
+                onClick={() => setShowAddRecordForm(true)}
+                className="flex items-center space-x-2 bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg transition-colors duration-200 text-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Record</span>
+              </button>
+            )}
             <button
               onClick={onClose}
               className="text-gray-400 hover:text-gray-600 transition-colors"
