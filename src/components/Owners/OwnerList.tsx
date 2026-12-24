@@ -5,8 +5,11 @@ import { ownersAPI } from '../../services/api';
 import OwnerForm from './OwnerForm';
 import OwnerPetsModal from './OwnerPetsModal';
 import { getErrorMessage } from '../../utils/errors';
+import { useAuth } from '../../contexts/auth-context';
+import { canDeletePermanently } from '../../utils/permissions';
 
 const OwnerList: React.FC = () => {
+  const { user } = useAuth();
   const [owners, setOwners] = useState<Owner[]>([]);
   const [filteredOwners, setFilteredOwners] = useState<Owner[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -146,18 +149,20 @@ const OwnerList: React.FC = () => {
                       <Edit className="w-4 h-4" />
                     </button>
                     
-                    <button
-                      onClick={() => handleDeleteOwner(owner.id)}
-                      disabled={deletingId === owner.id}
-                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200 disabled:opacity-50"
-                      title="Delete owner"
-                    >
-                      {deletingId === owner.id ? (
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
+                    {canDeletePermanently(user) && (
+                      <button
+                        onClick={() => handleDeleteOwner(owner.id)}
+                        disabled={deletingId === owner.id}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200 disabled:opacity-50"
+                        title="Delete owner"
+                      >
+                        {deletingId === owner.id ? (
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
                 

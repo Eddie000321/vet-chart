@@ -19,7 +19,8 @@
    OWNERS=5000 PATIENTS_PER_OWNER=2 RECORDS_PER_PATIENT=5 APPTS_PER_PATIENT=2 BILLS_PER_PATIENT=1 BATCH=2000 node scripts/seed_prisma_all.js
 */
 
-const { PrismaClient, Prisma } = require('@prisma/client');
+const { randomUUID } = require('node:crypto');
+const { PrismaClient } = require('@prisma/client');
 
 const OWNERS = Number(process.env.OWNERS || 1000);
 const PATIENTS_PER_OWNER = Number(process.env.PATIENTS_PER_OWNER || 2);
@@ -55,9 +56,9 @@ async function main() {
   console.log('Seeding users...');
   await prisma.user.createMany({
     data: [
-      { id: Prisma.cuid(), email: 'admin@vetchart.com', username: 'admin', firstName: 'Admin', lastName: 'User', password: 'hashed', roles: ['admin','veterinarian'] },
-      { id: Prisma.cuid(), email: 'vet@vetchart.com', username: 'vet', firstName: 'Sarah', lastName: 'Wilson', password: 'hashed', roles: ['veterinarian'] },
-      { id: Prisma.cuid(), email: 'staff@vetchart.com', username: 'staff', firstName: 'Clinic', lastName: 'Staff', password: 'hashed', roles: ['staff'] },
+      { id: randomUUID(), email: 'admin@vetchart.com', username: 'admin', firstName: 'Admin', lastName: 'User', password: 'hashed', roles: ['admin','veterinarian'] },
+      { id: randomUUID(), email: 'vet@vetchart.com', username: 'vet', firstName: 'Sarah', lastName: 'Wilson', password: 'hashed', roles: ['veterinarian'] },
+      { id: randomUUID(), email: 'staff@vetchart.com', username: 'staff', firstName: 'Clinic', lastName: 'Staff', password: 'hashed', roles: ['staff'] },
     ],
     skipDuplicates: true,
   });
@@ -70,7 +71,7 @@ async function main() {
   const ownerIds = [];
   let buffer = [];
   for (let i = 0; i < OWNERS; i++) {
-    const id = Prisma.cuid();
+    const id = randomUUID();
     ownerIds.push(id);
     const fn = pick(firstNames), ln = pick(lastNames);
     buffer.push({
@@ -109,7 +110,7 @@ async function main() {
     const ownerId = ownerIds[oi];
     const pCount = PATIENTS_PER_OWNER;
     for (let j = 0; j < pCount; j++) {
-      const id = Prisma.cuid();
+      const id = randomUUID();
       patientIds.push(id);
       patientOwner.set(id, ownerId);
       const sp = Math.random() < 0.45 ? 'Dog' : (Math.random() < 0.8 ? 'Cat' : pick(['Rabbit','Bird','Reptile']));
@@ -145,7 +146,7 @@ async function main() {
   for (const pid of patientIds) {
     const ids = [];
     for (let r = 0; r < RECORDS_PER_PATIENT; r++) {
-      const id = Prisma.cuid();
+      const id = randomUUID();
       ids.push(id);
       buffer.push({
         id,
@@ -180,7 +181,7 @@ async function main() {
   for (const pid of patientIds) {
     const apptIds = [];
     for (let a = 0; a < APPTS_PER_PATIENT; a++) {
-      const id = Prisma.cuid();
+      const id = randomUUID();
       apptIds.push(id);
       buffer.push({
         id,
@@ -211,7 +212,7 @@ async function main() {
     const recIds = patientToRecordIds.get(pid) || [];
     const apptIds = patientToAppointmentIds.get(pid) || [];
     for (let b = 0; b < BILLS_PER_PATIENT; b++) {
-      const id = Prisma.cuid();
+      const id = randomUUID();
       const resolvedOwnerId = patientOwner.get(pid);
       const medIds = recIds.slice(0, randInt(1, Math.max(1, recIds.length)));
       const items = [];
@@ -249,6 +250,8 @@ async function main() {
     }
   }
   if (buffer.length) await prisma.bill.createMany({ data: buffer, skipDuplicates: true });
+  // The API continues numbering after the seeded bills.
+  if (billCounter > 0) await prisma.$queryRaw`SELECT setval('bill_number_seq', ${billCounter}::bigint)`;
 
   console.log('Prisma seed completed.');
 }

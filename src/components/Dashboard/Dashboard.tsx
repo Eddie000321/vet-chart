@@ -6,6 +6,8 @@ import { format } from 'date-fns';
 import WeeklyScheduleChart from './WeeklyScheduleChart';
 import QuickActionsConfigModal from './QuickActionsConfigModal';
 import { parseDate } from '../../utils/dates';
+import { useAuth } from '../../contexts/auth-context';
+import { canChangeMedicalRecords } from '../../utils/permissions';
 
 interface QuickActionsConfig {
   patients: boolean;
@@ -67,6 +69,7 @@ const saveQuickActionsConfig = (config: QuickActionsConfig) => {
 };
 
 const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
+  const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats>({
     totalPatients: 0,
     totalOwners: 0,
@@ -150,7 +153,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       textColor: 'text-indigo-700',
       navigateTo: 'members'
     }
-  ];
+  ].filter(item => item.key !== 'records' || canChangeMedicalRecords(user));
   const statCards = [
     {
       title: 'Total Patients',
@@ -322,6 +325,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       {showConfigModal && (
         <QuickActionsConfigModal
           config={quickActionsConfig}
+          availableActions={quickActionItems.map(item => item.key)}
           onClose={() => setShowConfigModal(false)}
           onSave={handleConfigSave}
         />

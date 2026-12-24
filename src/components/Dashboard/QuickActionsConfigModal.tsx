@@ -11,11 +11,12 @@ interface QuickActionsConfig {
 
 interface QuickActionsConfigModalProps {
   config: QuickActionsConfig;
+  availableActions: string[];
   onClose: () => void;
   onSave: (config: QuickActionsConfig) => void;
 }
 
-const QuickActionsConfigModal: React.FC<QuickActionsConfigModalProps> = ({ config, onClose, onSave }) => {
+const QuickActionsConfigModal: React.FC<QuickActionsConfigModalProps> = ({ config, availableActions, onClose, onSave }) => {
   const [localConfig, setLocalConfig] = useState<QuickActionsConfig>(config);
 
   const actionItems = [
@@ -54,7 +55,7 @@ const QuickActionsConfigModal: React.FC<QuickActionsConfigModalProps> = ({ confi
       icon: UserCheck,
       color: 'text-indigo-600'
     }
-  ];
+  ].filter(item => availableActions.includes(item.key));
 
   const handleToggle = (key: keyof QuickActionsConfig) => {
     setLocalConfig(prev => ({
@@ -153,7 +154,7 @@ const QuickActionsConfigModal: React.FC<QuickActionsConfigModalProps> = ({ confi
 
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
             <div className="text-sm text-gray-500">
-              {Object.values(localConfig).filter(Boolean).length} of {actionItems.length} actions enabled
+              {actionItems.filter(item => localConfig[item.key]).length} of {actionItems.length} actions enabled
             </div>
             
             <div className="flex space-x-3">

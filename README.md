@@ -1,18 +1,50 @@
-# 🏥 VetChart EMR System
+# VetChart
 
-> A full‑stack Electronic Medical Records (EMR) system for veterinary clinics
+**A full-stack veterinary EMR prototype with a React interface, Express API,
+optional Prisma/PostgreSQL persistence, and an explicit read-only public-demo
+boundary.**
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![CI](https://github.com/Eddie000321/vet-chart/actions/workflows/ci.yml/badge.svg)](https://github.com/Eddie000321/vet-chart/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-77_passing-587812)
+![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-087EA4?logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
 
-## Overview
+VetChart demonstrates appointments, owner and patient management, medical
+records, billing, and role-aware UI flows. It also includes health checks,
+Prometheus metrics, backup/restore helpers, performance probes, and a guarded
+shared-demo operating mode.
+
+## Demo
+
+The video below uses fictional, resettable demo data.
 
 https://github.com/user-attachments/assets/47b17f21-94da-4dab-8e8c-6eb4d71cba43
 
-VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clean UI/UX, a simple Express API, and operational practices (health checks, metrics, backup/restore, performance probes).
+## At a glance
+
+| Area | Current state |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, role-aware workflows |
+| Backend | Express REST API with JWT demo sessions and request logging |
+| Persistence | In-memory by default; Prisma/PostgreSQL for clinic workflow entities |
+| Verification | 39 frontend and 38 server tests, plus lint, typecheck, build, and dependency audits |
+| Operations | Health, metrics, backup/restore, and k6 performance probes |
+| Shared demo | Fail-closed read-only mutations when `NODE_ENV=production` |
+| Boundary | Portfolio prototype; not production- or compliance-ready |
+
+## Runtime shape
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript] --> API[Express API]
+    API --> Memory[In-memory demo store]
+    API -->|PERSIST=prisma| Prisma[Prisma]
+    Prisma --> PostgreSQL[(PostgreSQL)]
+    API --> Metrics[Health + Prometheus metrics]
+    Guard[Production demo guard] --> API
+```
 
 > Current status
 >
@@ -33,7 +65,7 @@ VetChart is a pragmatic full‑stack EMR example for clinics. It focuses on clea
 - Patient and owner management with recent activity
 - Medical records with PDF export
 - Billing with itemized invoices
-- Authentication (JWT) and role‑aware UI
+- Authentication (JWT), role‑aware UI, and a role check on every API write
 - Dashboard with quick stats
 
 ### Technical Highlights
@@ -147,6 +179,8 @@ The Node.js 24 workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml
 - Username: `admin@vetchart.com`
 - Password: `password`
 
+`vet@vetchart.com` (veterinarian) and `staff@vetchart.com` (front desk) use the same password and show the role limits: only veterinarians write medical records, and only administrators delete owners, patients, or bills.
+
 ### Environment
 
 - `server/.env`
@@ -166,6 +200,7 @@ The Node.js 24 workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml
 - Root `Procfile`: `web: npm start`
 - Root `start` delegates to `server/start`.
 - `heroku-postbuild` installs the nested server package and generates Prisma Client.
+- This process serves only the API. It neither builds nor serves the React screens, so a public demo also needs a home for `dist/`.
 - This is source-level process wiring only. The live Heroku app is currently in Maintenance Mode (HTTP 503), so config vars, maintenance state, dyno formation, and a successful release remain external deployment HOLD items.
 - Any future shared demo must keep `NODE_ENV=production`, `ALLOW_PUBLIC_MUTATIONS=false`, and `ALLOW_PUBLIC_DIAGNOSTICS=false`.
 
@@ -255,9 +290,9 @@ vet-chart/
 - Production defaults to a read-only API and hidden detailed diagnostics; the explicit mutation/diagnostic override flags are operator escape hatches, not evidence of production authorization.
 - Heroku process discovery is now explicit in source, but the live app remains Maintenance 503 and is not claimed as a working deployment.
 - Demo auth is JWT-based but still reads seeded in-memory users; migrating login/session lookup to Prisma `User` is a remaining step.
-- Backend role data is carried in JWTs, but endpoint-level RBAC is not complete yet.
+- Every write endpoint checks the roles in the JWT (`server/lib/authorization.js`). Reads stay open to every signed-in user, and a role change applies at the next sign-in.
 - Prisma delete relations use `Restrict` for core clinical/financial records. Both persistence modes reject owner deletion when patients or bills exist and patient deletion when medical records, appointments, or bills exist. Soft delete/audit trail is still planned.
-- Bill numbers are currently generated by count-based logic and should be replaced by a DB-backed sequence before production-style concurrency claims.
+- Bill numbers come from a PostgreSQL sequence in DB mode, so they are never repeated but can have gaps. Existing databases need `npx prisma migrate deploy` once.
 - Add PostgreSQL-backed integration tests, rate limiting, stricter CORS, and documented benchmark result captures.
 
 ## Contributing & License
@@ -281,7 +316,7 @@ This project demonstrates proficiency in:
 - **Frontend Architecture**: Component-based design with React hooks and context patterns
 - **Backend API Design**: RESTful endpoints with proper error handling and validation
 - **Database Management**: Schema design, relationships, and query optimization
-- **Authentication Flow**: JWT-based demo sessions with role data carried for UI and future endpoint policy
+- **Authentication Flow**: JWT-based demo sessions whose roles control both the UI and the write endpoints
 
 ### **Modern Development Practices**
 - **Type Safety**: TypeScript frontend contracts plus explicit runtime validation at selected JavaScript API boundaries

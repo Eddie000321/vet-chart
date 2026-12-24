@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderAs } from '../../test/render-as';
 import Dashboard from './Dashboard';
 
 const dashboardMocks = vi.hoisted(() => ({
@@ -37,7 +38,7 @@ describe('Dashboard persisted quick actions', () => {
       })
     );
 
-    render(<Dashboard />);
+    renderAs(['veterinarian'], <Dashboard />);
 
     expect(await screen.findByText('Dashboard')).toBeInTheDocument();
     expect(
@@ -51,7 +52,7 @@ describe('Dashboard persisted quick actions', () => {
   it('falls back safely when persisted configuration is malformed', async () => {
     localStorage.setItem('quickActionsConfig:v1', '{not-json');
 
-    render(<Dashboard />);
+    renderAs(['veterinarian'], <Dashboard />);
 
     expect(await screen.findByText('Dashboard')).toBeInTheDocument();
     expect(
@@ -66,7 +67,7 @@ describe('Dashboard persisted quick actions', () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
 
-    render(<Dashboard onNavigate={onNavigate} />);
+    renderAs(['veterinarian'], <Dashboard onNavigate={onNavigate} />);
 
     const patientsStat = await screen.findByRole('button', {
       name: /total patients/i
@@ -89,7 +90,7 @@ describe('Dashboard persisted quick actions', () => {
       })
     );
 
-    render(<Dashboard />);
+    renderAs(['veterinarian'], <Dashboard />);
 
     expect(
       await screen.findByRole('button', { name: /manage hospital members/i })
@@ -112,5 +113,21 @@ describe('Dashboard persisted quick actions', () => {
       appointments: true,
       members: false
     });
+  });
+
+  it('offers the medical record action only to veterinarians', async () => {
+    const user = userEvent.setup();
+    renderAs(['staff'], <Dashboard />);
+
+    expect(
+      await screen.findByRole('button', { name: /register owner/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /create medical record/i })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByTitle('Configure Quick Actions'));
+    expect(screen.queryByText('Create Medical Record')).not.toBeInTheDocument();
+    expect(screen.getByText('3 of 4 actions enabled')).toBeInTheDocument();
   });
 });

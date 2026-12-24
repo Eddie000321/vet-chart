@@ -51,7 +51,7 @@
 ## 주의/개선 포인트
 1) 데이터 계층 경계
 - 기본 인메모리 모드와 선택적 Prisma 모드를 모두 유지하므로 두 경로의 계약 통합 테스트가 더 필요
-- 인증은 아직 인메모리 데모 사용자를 사용하며 endpoint 단위 RBAC은 완성되지 않음
+- 인증은 아직 인메모리 데모 사용자를 사용함. 쓰기 API는 역할을 확인하지만 조회는 역할로 나누지 않음
 
 2) 보안 및 설정
 - JWT 시크릿은 직접 서버 실행 시 필수이며, Docker Compose의 기본값은 로컬 데모 전용
@@ -75,5 +75,5 @@
 
 ## 다음 액션(옵션)
 - `Restrict` 스키마 변경을 실제 migration으로 생성하고 삭제 보관 규칙 검증
-- endpoint RBAC, login rate limit, strict CORS, 운영자 전용 진단 인증 추가
+- login rate limit, strict CORS, 운영자 전용 진단 인증 추가
 - 청구 DTO/날짜/금액/번호 계약과 PDF 출력 검증
